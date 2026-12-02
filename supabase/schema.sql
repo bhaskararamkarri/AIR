@@ -1,0 +1,596 @@
+-- ============================================================================
+-- NEET-UG All-in-One Student Portal: Supabase PostgreSQL Schema & RLS
+-- ============================================================================
+
+-- Enable UUID generation
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- ----------------------------------------------------------------------------
+-- 1. TABLES
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  full_name TEXT,
+  role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin')),
+  target_year INT CHECK (target_year IS NULL OR (target_year >= 2024 AND target_year <= 2035)),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.chapters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  subject TEXT NOT NULL CHECK (subject IN ('physics', 'chemistry', 'botany', 'zoology')),
+  class_level INT NOT NULL CHECK (class_level IN (11, 12)),
+  chapter_number INT NOT NULL CHECK (chapter_number > 0),
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS public.synopses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL UNIQUE REFERENCES public.chapters(id) ON DELETE CASCADE,
+  markdown_content TEXT NOT NULL DEFAULT '',
+  trap_lines JSONB NOT NULL DEFAULT '[]'::jsonb,
+  revision_capsule JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.mindmaps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL REFERENCES public.chapters(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('mermaid', 'reactflow', 'image', 'pdf')),
+  code_or_json TEXT,
+  file_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.questions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  chapter_id UUID NOT NULL REFERENCES public.chapters(id) ON DELETE CASCADE,
+  subject TEXT NOT NULL CHECK (subject IN ('physics', 'chemistry', 'botany', 'zoology')),
+  pyq_year INT CHECK (pyq_year IS NULL OR (pyq_year >= 1988 AND pyq_year <= 2035)),
+  question_text TEXT NOT NULL,
+  image_url TEXT,
+  options JSONB NOT NULL CHECK (jsonb_typeof(options) = 'array' AND jsonb_array_length(options) = 4),
+  correct_index INT NOT NULL CHECK (correct_index BETWEEN 0 AND 3),
+  explanation TEXT NOT NULL,
+  difficulty TEXT NOT NULL DEFAULT 'medium' CHECK (difficulty IN ('easy', 'medium', 'hard'))
+);
+
+CREATE TABLE IF NOT EXISTS public.test_attempts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  mode TEXT NOT NULL CHECK (mode IN ('full_pyq', 'chapter_drill')),
+  reference_id TEXT NOT NULL,
+  score INT NOT NULL,
+  max_score INT NOT NULL,
+  accuracy NUMERIC(5,2) NOT NULL,
+  time_taken_sec INT NOT NULL CHECK (time_taken_sec >= 0),
+  responses JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- 2. INDEXES
+-- ----------------------------------------------------------------------------
+
+CREATE INDEX IF NOT EXISTS idx_chapters_subject_class_pub
+  ON public.chapters(subject, class_level, is_published);
+
+CREATE INDEX IF NOT EXISTS idx_mindmaps_chapter
+  ON public.mindmaps(chapter_id);
+
+CREATE INDEX IF NOT EXISTS idx_questions_chapter
+  ON public.questions(chapter_id);
+
+CREATE INDEX IF NOT EXISTS idx_questions_subject_year
+  ON public.questions(subject, pyq_year);
+
+CREATE INDEX IF NOT EXISTS idx_test_attempts_user_created
+  ON public.test_attempts(user_id, created_at DESC);
+
+-- ----------------------------------------------------------------------------
+-- 3. HELPER FUNCTIONS & TRIGGERS
+-- ----------------------------------------------------------------------------
+
+CREATE SCHEMA IF NOT EXISTS private;
+
+CREATE OR REPLACE FUNCTION private.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE id = (SELECT auth.uid())
+      AND role = 'admin'
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name, role, target_year)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data ->> 'full_name', NEW.raw_user_meta_data ->> 'name', ''),
+    'student',
+    2026
+  )
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_user();
+
+CREATE OR REPLACE FUNCTION public.touch_synopses_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_synopses_updated_at
+  BEFORE UPDATE ON public.synopses
+  FOR EACH ROW
+  EXECUTE FUNCTION public.touch_synopses_updated_at();
+
+-- ----------------------------------------------------------------------------
+-- 4. GRANTS & ROW LEVEL SECURITY (RLS)
+-- ----------------------------------------------------------------------------
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT USAGE ON SCHEMA private TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.is_admin() TO anon, authenticated;
+
+GRANT SELECT ON public.chapters, public.synopses, public.mindmaps, public.questions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.chapters, public.synopses, public.mindmaps, public.questions TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT ON public.test_attempts TO authenticated;
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chapters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.synopses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mindmaps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.test_attempts ENABLE ROW LEVEL SECURITY;
+
+-- PROFILES
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'profiles_select_own_or_admin') THEN
+    CREATE POLICY "profiles_select_own_or_admin"
+      ON public.profiles FOR SELECT
+      USING ((SELECT auth.uid()) = id OR private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'profiles_insert_own_student') THEN
+    CREATE POLICY "profiles_insert_own_student"
+      ON public.profiles FOR INSERT
+      WITH CHECK ((SELECT auth.uid()) = id AND role = 'student');
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'profiles_update_own_safe') THEN
+    CREATE POLICY "profiles_update_own_safe"
+      ON public.profiles FOR UPDATE
+      USING ((SELECT auth.uid()) = id OR private.is_admin())
+      WITH CHECK (
+        private.is_admin()
+        OR (
+          (SELECT auth.uid()) = id
+          AND role = (SELECT p.role FROM public.profiles p WHERE p.id = (SELECT auth.uid()))
+        )
+      );
+  END IF;
+
+  -- CHAPTERS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'chapters' AND policyname = 'chapters_public_select_published') THEN
+    CREATE POLICY "chapters_public_select_published"
+      ON public.chapters FOR SELECT
+      USING (is_published = TRUE OR private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'chapters' AND policyname = 'chapters_admin_insert') THEN
+    CREATE POLICY "chapters_admin_insert"
+      ON public.chapters FOR INSERT
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'chapters' AND policyname = 'chapters_admin_update') THEN
+    CREATE POLICY "chapters_admin_update"
+      ON public.chapters FOR UPDATE
+      USING (private.is_admin())
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'chapters' AND policyname = 'chapters_admin_delete') THEN
+    CREATE POLICY "chapters_admin_delete"
+      ON public.chapters FOR DELETE
+      USING (private.is_admin());
+  END IF;
+
+  -- SYNOPSES
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'synopses' AND policyname = 'synopses_public_select_published') THEN
+    CREATE POLICY "synopses_public_select_published"
+      ON public.synopses FOR SELECT
+      USING (
+        private.is_admin()
+        OR EXISTS (
+          SELECT 1 FROM public.chapters c
+          WHERE c.id = chapter_id AND c.is_published = TRUE
+        )
+      );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'synopses' AND policyname = 'synopses_admin_insert') THEN
+    CREATE POLICY "synopses_admin_insert"
+      ON public.synopses FOR INSERT
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'synopses' AND policyname = 'synopses_admin_update') THEN
+    CREATE POLICY "synopses_admin_update"
+      ON public.synopses FOR UPDATE
+      USING (private.is_admin())
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'synopses' AND policyname = 'synopses_admin_delete') THEN
+    CREATE POLICY "synopses_admin_delete"
+      ON public.synopses FOR DELETE
+      USING (private.is_admin());
+  END IF;
+
+  -- MINDMAPS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'mindmaps' AND policyname = 'mindmaps_public_select_published') THEN
+    CREATE POLICY "mindmaps_public_select_published"
+      ON public.mindmaps FOR SELECT
+      USING (
+        private.is_admin()
+        OR EXISTS (
+          SELECT 1 FROM public.chapters c
+          WHERE c.id = chapter_id AND c.is_published = TRUE
+        )
+      );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'mindmaps' AND policyname = 'mindmaps_admin_insert') THEN
+    CREATE POLICY "mindmaps_admin_insert"
+      ON public.mindmaps FOR INSERT
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'mindmaps' AND policyname = 'mindmaps_admin_update') THEN
+    CREATE POLICY "mindmaps_admin_update"
+      ON public.mindmaps FOR UPDATE
+      USING (private.is_admin())
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'mindmaps' AND policyname = 'mindmaps_admin_delete') THEN
+    CREATE POLICY "mindmaps_admin_delete"
+      ON public.mindmaps FOR DELETE
+      USING (private.is_admin());
+  END IF;
+
+  -- QUESTIONS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'questions' AND policyname = 'questions_public_select_published') THEN
+    CREATE POLICY "questions_public_select_published"
+      ON public.questions FOR SELECT
+      USING (
+        private.is_admin()
+        OR EXISTS (
+          SELECT 1 FROM public.chapters c
+          WHERE c.id = chapter_id AND c.is_published = TRUE
+        )
+      );
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'questions' AND policyname = 'questions_admin_insert') THEN
+    CREATE POLICY "questions_admin_insert"
+      ON public.questions FOR INSERT
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'questions' AND policyname = 'questions_admin_update') THEN
+    CREATE POLICY "questions_admin_update"
+      ON public.questions FOR UPDATE
+      USING (private.is_admin())
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'questions' AND policyname = 'questions_admin_delete') THEN
+    CREATE POLICY "questions_admin_delete"
+      ON public.questions FOR DELETE
+      USING (private.is_admin());
+  END IF;
+
+  -- TEST ATTEMPTS
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'test_attempts' AND policyname = 'test_attempts_select_own_or_admin') THEN
+    CREATE POLICY "test_attempts_select_own_or_admin"
+      ON public.test_attempts FOR SELECT
+      USING ((SELECT auth.uid()) = user_id OR private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'test_attempts' AND policyname = 'test_attempts_insert_own') THEN
+    CREATE POLICY "test_attempts_insert_own"
+      ON public.test_attempts FOR INSERT
+      WITH CHECK ((SELECT auth.uid()) = user_id);
+  END IF;
+END
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 5. STORAGE BUCKETS & POLICIES
+-- ----------------------------------------------------------------------------
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES
+  ('mindmaps', 'mindmaps', TRUE),
+  ('question-images', 'question-images', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'public_read_mindmaps_and_question_images') THEN
+    CREATE POLICY "public_read_mindmaps_and_question_images"
+      ON storage.objects FOR SELECT
+      USING (bucket_id IN ('mindmaps', 'question-images'));
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'admin_insert_mindmaps_and_question_images') THEN
+    CREATE POLICY "admin_insert_mindmaps_and_question_images"
+      ON storage.objects FOR INSERT
+      WITH CHECK (bucket_id IN ('mindmaps', 'question-images') AND private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'admin_update_mindmaps_and_question_images') THEN
+    CREATE POLICY "admin_update_mindmaps_and_question_images"
+      ON storage.objects FOR UPDATE
+      USING (bucket_id IN ('mindmaps', 'question-images') AND private.is_admin())
+      WITH CHECK (bucket_id IN ('mindmaps', 'question-images') AND private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'admin_delete_mindmaps_and_question_images') THEN
+    CREATE POLICY "admin_delete_mindmaps_and_question_images"
+      ON storage.objects FOR DELETE
+      USING (bucket_id IN ('mindmaps', 'question-images') AND private.is_admin());
+  END IF;
+END
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 6. USER LEARNING PROGRESS, BOOKMARKS & QUESTION REPORTS
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.chapter_progress (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  chapter_id UUID NOT NULL REFERENCES public.chapters(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'unread' CHECK (status IN ('unread', 'reading', 'revised', 'mastered')),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, chapter_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.question_bookmarks (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  question_id UUID NOT NULL REFERENCES public.questions(id) ON DELETE CASCADE,
+  source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'mistake')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, question_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.question_reports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  question_id UUID NOT NULL REFERENCES public.questions(id) ON DELETE CASCADE,
+  reason TEXT NOT NULL CHECK (reason IN ('wrong_answer', 'typo_or_formula', 'out_of_syllabus', 'diagram_missing', 'other')),
+  details TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_question_bookmarks_user_created
+  ON public.question_bookmarks(user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_question_reports_status_created
+  ON public.question_reports(status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_question_reports_question
+  ON public.question_reports(question_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.chapter_progress, public.question_bookmarks TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.question_reports TO authenticated;
+GRANT INSERT ON public.question_reports TO anon;
+
+ALTER TABLE public.chapter_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.question_bookmarks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.question_reports ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'chapter_progress' AND policyname = 'chapter_progress_own_all') THEN
+    CREATE POLICY "chapter_progress_own_all"
+      ON public.chapter_progress FOR ALL
+      USING ((SELECT auth.uid()) = user_id)
+      WITH CHECK ((SELECT auth.uid()) = user_id);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'question_bookmarks' AND policyname = 'question_bookmarks_own_all') THEN
+    CREATE POLICY "question_bookmarks_own_all"
+      ON public.question_bookmarks FOR ALL
+      USING ((SELECT auth.uid()) = user_id)
+      WITH CHECK ((SELECT auth.uid()) = user_id);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'question_reports' AND policyname = 'question_reports_insert_any') THEN
+    CREATE POLICY "question_reports_insert_any"
+      ON public.question_reports FOR INSERT
+      WITH CHECK (user_id IS NULL OR (SELECT auth.uid()) = user_id);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'question_reports' AND policyname = 'question_reports_select_own_or_admin') THEN
+    CREATE POLICY "question_reports_select_own_or_admin"
+      ON public.question_reports FOR SELECT
+      USING ((SELECT auth.uid()) = user_id OR private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'question_reports' AND policyname = 'question_reports_admin_update') THEN
+    CREATE POLICY "question_reports_admin_update"
+      ON public.question_reports FOR UPDATE
+      USING (private.is_admin())
+      WITH CHECK (private.is_admin());
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'question_reports' AND policyname = 'question_reports_admin_delete') THEN
+    CREATE POLICY "question_reports_admin_delete"
+      ON public.question_reports FOR DELETE
+      USING (private.is_admin());
+  END IF;
+END
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 7. SERVER-SIDE AGGREGATION RPCS (AVOID POSTGREST 1,000-ROW TRUNCATION)
+-- ----------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.get_chapters_with_counts(
+  p_subject TEXT DEFAULT NULL,
+  p_include_unpublished BOOLEAN DEFAULT FALSE
+)
+RETURNS TABLE (
+  id UUID,
+  subject TEXT,
+  class_level INT,
+  chapter_number INT,
+  title TEXT,
+  slug TEXT,
+  is_published BOOLEAN,
+  has_synopsis BOOLEAN,
+  mindmap_count INT,
+  question_count INT
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT
+    c.id,
+    c.subject,
+    c.class_level,
+    c.chapter_number,
+    c.title,
+    c.slug,
+    c.is_published,
+    EXISTS (SELECT 1 FROM public.synopses s WHERE s.chapter_id = c.id) AS has_synopsis,
+    (SELECT COUNT(*)::INT FROM public.mindmaps m WHERE m.chapter_id = c.id) AS mindmap_count,
+    (SELECT COUNT(*)::INT FROM public.questions q WHERE q.chapter_id = c.id) AS question_count
+  FROM public.chapters c
+  WHERE (p_include_unpublished OR c.is_published = TRUE)
+    AND (p_subject IS NULL OR c.subject = p_subject)
+  ORDER BY c.class_level ASC, c.chapter_number ASC;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_pyq_year_counts()
+RETURNS TABLE (
+  year INT,
+  count INT
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT
+    q.pyq_year AS year,
+    COUNT(*)::INT AS count
+  FROM public.questions q
+  JOIN public.chapters c ON c.id = q.chapter_id
+  WHERE q.pyq_year IS NOT NULL
+    AND (c.is_published = TRUE OR private.is_admin())
+  GROUP BY q.pyq_year
+  ORDER BY q.pyq_year DESC;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_chapters_with_counts(TEXT, BOOLEAN) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_pyq_year_counts() TO anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 8. DAILY STUDY STREAK & ATTENDANCE TELEMETRY
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.study_activity (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  activity_date DATE NOT NULL,
+  sessions_count INT NOT NULL DEFAULT 1 CHECK (sessions_count >= 0),
+  questions_practiced INT NOT NULL DEFAULT 0 CHECK (questions_practiced >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, activity_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_study_activity_user_date
+  ON public.study_activity(user_id, activity_date DESC);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.study_activity TO authenticated;
+
+ALTER TABLE public.study_activity ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'study_activity' AND policyname = 'study_activity_own_all') THEN
+    CREATE POLICY "study_activity_own_all"
+      ON public.study_activity FOR ALL
+      USING ((SELECT auth.uid()) = user_id)
+      WITH CHECK ((SELECT auth.uid()) = user_id);
+  END IF;
+END
+$$;
+
+CREATE OR REPLACE FUNCTION public.record_daily_study_activity(
+  p_date DATE DEFAULT CURRENT_DATE,
+  p_questions INT DEFAULT 0
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID := (SELECT auth.uid());
+BEGIN
+  IF v_uid IS NULL THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.study_activity (user_id, activity_date, sessions_count, questions_practiced)
+  VALUES (v_uid, COALESCE(p_date, CURRENT_DATE), 1, GREATEST(0, COALESCE(p_questions, 0)))
+  ON CONFLICT (user_id, activity_date)
+  DO UPDATE SET
+    sessions_count = public.study_activity.sessions_count + 1,
+    questions_practiced = public.study_activity.questions_practiced + GREATEST(0, COALESCE(p_questions, 0));
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.record_daily_study_activity(DATE, INT) TO authenticated;
+
+-- Helper snippet to promote your first admin user after signing up:
+-- UPDATE public.profiles SET role = 'admin' WHERE id = 'YOUR-USER-UUID-HERE';
