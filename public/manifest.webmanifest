@@ -4,8 +4,8 @@
   "description": "NEET-UG study desk for NCERT synopses, flashcards, mindmaps, mistake notebook, and NTA-style mock exams",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FBFBFD",
-  "theme_color": "#FBFBFD",
+  "background_color": "#F8FAFC",
+  "theme_color": "#F8FAFC",
   "icons": [
     {
       "src": "/icon.svg",

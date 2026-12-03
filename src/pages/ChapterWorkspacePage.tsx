@@ -1,3 +1,4 @@
+import { SubjectIcon } from '../components/portal/SubjectIcon';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { MobileShell } from '../components/layout/MobileShell';
@@ -119,7 +120,7 @@ export function ChapterWorkspacePage() {
     <MobileShell title="Study" showBack upTo={parent}>
       <div className="study-page">
         <Link className="study-up" to={parent}>
-          ‹ {SUBJECT_META[chapter.subject].label} · Class {chapter.class_level}
+          ‹ <SubjectIcon subject={chapter.subject} /> {SUBJECT_META[chapter.subject].label} · Class {chapter.class_level}
         </Link>
         <header>
           <p className="study-muted">Chapter {chapter.chapter_number}</p>

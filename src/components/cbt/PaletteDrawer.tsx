@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Circle, CircleCheck, CircleMinus, X, type LucideIcon } from 'lucide-react';
 import { computePaletteStatus } from '../../lib/scoring';
 import type { PaletteStatus, Question, TestResponseMap } from '../../types/database';
 
@@ -16,6 +16,15 @@ interface PaletteDrawerProps extends PalettePanelProps {
   onClose: () => void;
 }
 
+const STATUS_META: Record<PaletteStatus, { icon: LucideIcon; label: string }> = {
+  answered: { icon: CircleCheck, label: 'Answered' },
+  not_answered: { icon: CircleMinus, label: 'Not Answered' },
+  marked: { icon: Bookmark, label: 'Marked for Review' },
+  answered_marked: { icon: BookmarkCheck, label: 'Answered & Marked' },
+  not_visited: { icon: Circle, label: 'Not Visited' },
+};
+const statuses = Object.keys(STATUS_META) as PaletteStatus[];
+
 const STATUS_STYLE: Record<PaletteStatus, string> = {
   not_visited: 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
   not_answered:
@@ -24,7 +33,7 @@ const STATUS_STYLE: Record<PaletteStatus, string> = {
   marked:
     'border-[var(--semantic-review)]/50 bg-[var(--semantic-review-soft)] text-[var(--semantic-review)]',
   answered_marked:
-    'border-[var(--semantic-review)] bg-[var(--semantic-review)] text-white',
+    'border-[var(--semantic-review)] bg-[var(--semantic-review)] text-[var(--accent-fg)]',
 };
 
 export function PalettePanel({
@@ -51,42 +60,36 @@ export function PalettePanel({
     <div className="flex h-full min-h-0 flex-col">
       {/* Status Legend */}
       <div className="mb-3 grid grid-cols-2 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--semantic-pos)]" />
-          Answered ({counts.answered})
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--semantic-neg)] bg-[var(--semantic-neg-soft)]" />
-          Not Answered ({counts.not_answered})
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--semantic-review)] bg-[var(--semantic-review-soft)]" />
-          Marked ({counts.marked})
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--semantic-review)]" />
-          Ans &amp; Marked ({counts.answered_marked})
-        </span>
-        <span className="col-span-2 flex items-center gap-2">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)]" />
-          Not Visited ({counts.not_visited})
-        </span>
+        {statuses.map((status) => {
+          const { icon: Icon, label } = STATUS_META[status];
+          return (
+            <span key={status} className="flex items-center gap-1.5">
+              <span className={'rounded border p-1 ' + STATUS_STYLE[status]}><Icon size={13} aria-hidden /></span>
+              {label} ({counts[status]})
+            </span>
+          );
+        })}
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-5 gap-2 overflow-y-auto py-1 flex-1 min-h-0">
+      <div className="grid grid-cols-5 content-start gap-2 overflow-y-auto p-1 flex-1 min-h-0">
         {questions.map((q, idx) => {
           const status = computePaletteStatus(responses[q.id]);
+          const { icon: Icon, label } = STATUS_META[status];
           const isCurrent = idx === currentIndex;
           return (
             <button
               key={q.id}
               type="button"
+              aria-description={label}
+              aria-current={isCurrent ? "step" : undefined}
+              title={label}
               onClick={() => onSelectQuestion(idx)}
-              className={`interactive-control flex min-h-[40px] items-center justify-center rounded-lg border font-mono text-xs font-medium tabular-nums ${
+              className={`interactive-control flex min-h-11 flex-col gap-0.5 items-center justify-center rounded-lg border font-mono text-xs font-medium tabular-nums ${
                 STATUS_STYLE[status]
               } ${isCurrent ? 'outline-2 outline-offset-1 outline-[var(--text-primary)]' : ''}`}
             >
+              <Icon size={13} aria-hidden />
               {idx + 1}
             </button>
           );

@@ -1,150 +1,3 @@
-:root {
-  --_study-bg-page: #f7f8f6;
-  --_study-bg-card: #ffffff;
-  --_study-bg-elevated: #eef1ee;
-  --_study-text-primary: #11181c;
-  --_study-text-secondary: #526068;
-  --_study-border-subtle: rgba(17, 24, 28, 0.11);
-  --_study-accent-primary: #0f766e;
-  --_study-cta-bg: #11181c;
-  --_study-cta-fg: #ffffff;
-  --_study-shadow: 0 1px 2px rgba(17, 24, 28, 0.04), 0 6px 16px rgba(17, 24, 28, 0.04);
-  --_study-shadow-hover: 0 4px 12px rgba(17, 24, 28, 0.07), 0 12px 24px rgba(17, 24, 28, 0.06);
-
-  --_tile-physics-bg: rgba(14, 165, 233, 0.12);
-  --_tile-physics-bg-end: rgba(56, 189, 248, 0.04);
-  --_tile-physics-bg-hover: rgba(14, 165, 233, 0.19);
-  --_tile-physics-border: rgba(2, 132, 199, 0.25);
-  --_tile-physics-border-hover: rgba(2, 132, 199, 0.48);
-  --_tile-physics-symbol-bg: rgba(14, 165, 233, 0.16);
-  --_tile-physics-accent: #0369a1;
-
-  --_tile-chemistry-bg: rgba(245, 158, 11, 0.13);
-  --_tile-chemistry-bg-end: rgba(251, 191, 36, 0.04);
-  --_tile-chemistry-bg-hover: rgba(245, 158, 11, 0.2);
-  --_tile-chemistry-border: rgba(217, 119, 6, 0.26);
-  --_tile-chemistry-border-hover: rgba(217, 119, 6, 0.48);
-  --_tile-chemistry-symbol-bg: rgba(245, 158, 11, 0.18);
-  --_tile-chemistry-accent: #92400e;
-
-  --_tile-botany-bg: rgba(16, 185, 129, 0.12);
-  --_tile-botany-bg-end: rgba(52, 211, 153, 0.04);
-  --_tile-botany-bg-hover: rgba(16, 185, 129, 0.19);
-  --_tile-botany-border: rgba(5, 150, 105, 0.25);
-  --_tile-botany-border-hover: rgba(5, 150, 105, 0.46);
-  --_tile-botany-symbol-bg: rgba(16, 185, 129, 0.17);
-  --_tile-botany-accent: #047857;
-
-  --_tile-zoology-bg: rgba(244, 63, 94, 0.1);
-  --_tile-zoology-bg-end: rgba(251, 113, 133, 0.04);
-  --_tile-zoology-bg-hover: rgba(244, 63, 94, 0.17);
-  --_tile-zoology-border: rgba(225, 29, 72, 0.24);
-  --_tile-zoology-border-hover: rgba(225, 29, 72, 0.46);
-  --_tile-zoology-symbol-bg: rgba(244, 63, 94, 0.15);
-  --_tile-zoology-accent: #be123c;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']):not(.light):not([data-color-scheme='light']) {
-    color-scheme: dark;
-    --_study-bg-page: #0f1216;
-    --_study-bg-card: #171b22;
-    --_study-bg-elevated: #202630;
-    --_study-text-primary: #f0f4f8;
-    --_study-text-secondary: #9ca8b4;
-    --_study-border-subtle: rgba(240, 244, 248, 0.12);
-    --_study-accent-primary: #34d399;
-    --_study-cta-bg: #f0f4f8;
-    --_study-cta-fg: #0f1216;
-    --_study-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --_study-shadow-hover: 0 8px 20px rgba(0, 0, 0, 0.4);
-
-    --_tile-physics-bg: rgba(56, 189, 248, 0.16);
-    --_tile-physics-bg-end: rgba(14, 165, 233, 0.06);
-    --_tile-physics-bg-hover: rgba(56, 189, 248, 0.24);
-    --_tile-physics-border: rgba(56, 189, 248, 0.28);
-    --_tile-physics-border-hover: rgba(56, 189, 248, 0.52);
-    --_tile-physics-symbol-bg: rgba(56, 189, 248, 0.2);
-    --_tile-physics-accent: #7dd3fc;
-
-    --_tile-chemistry-bg: rgba(251, 191, 36, 0.15);
-    --_tile-chemistry-bg-end: rgba(245, 158, 11, 0.05);
-    --_tile-chemistry-bg-hover: rgba(251, 191, 36, 0.23);
-    --_tile-chemistry-border: rgba(251, 191, 36, 0.28);
-    --_tile-chemistry-border-hover: rgba(251, 191, 36, 0.52);
-    --_tile-chemistry-symbol-bg: rgba(251, 191, 36, 0.2);
-    --_tile-chemistry-accent: #fcd34d;
-
-    --_tile-botany-bg: rgba(52, 211, 153, 0.16);
-    --_tile-botany-bg-end: rgba(16, 185, 129, 0.05);
-    --_tile-botany-bg-hover: rgba(52, 211, 153, 0.24);
-    --_tile-botany-border: rgba(52, 211, 153, 0.28);
-    --_tile-botany-border-hover: rgba(52, 211, 153, 0.52);
-    --_tile-botany-symbol-bg: rgba(52, 211, 153, 0.2);
-    --_tile-botany-accent: #6ee7b7;
-
-    --_tile-zoology-bg: rgba(251, 113, 133, 0.16);
-    --_tile-zoology-bg-end: rgba(244, 63, 94, 0.06);
-    --_tile-zoology-bg-hover: rgba(251, 113, 133, 0.24);
-    --_tile-zoology-border: rgba(251, 113, 133, 0.28);
-    --_tile-zoology-border-hover: rgba(251, 113, 133, 0.52);
-    --_tile-zoology-symbol-bg: rgba(251, 113, 133, 0.2);
-    --_tile-zoology-accent: #fda4af;
-  }
-}
-
-:root[data-theme='dark'],
-:root.dark,
-[data-theme='dark'],
-.dark,
-[data-color-scheme='dark'],
-.theme-dark {
-  color-scheme: dark;
-  --_study-bg-page: #0f1216;
-  --_study-bg-card: #171b22;
-  --_study-bg-elevated: #202630;
-  --_study-text-primary: #f0f4f8;
-  --_study-text-secondary: #9ca8b4;
-  --_study-border-subtle: rgba(240, 244, 248, 0.12);
-  --_study-accent-primary: #34d399;
-  --_study-cta-bg: #f0f4f8;
-  --_study-cta-fg: #0f1216;
-  --_study-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --_study-shadow-hover: 0 8px 20px rgba(0, 0, 0, 0.4);
-
-  --_tile-physics-bg: rgba(56, 189, 248, 0.16);
-  --_tile-physics-bg-end: rgba(14, 165, 233, 0.06);
-  --_tile-physics-bg-hover: rgba(56, 189, 248, 0.24);
-  --_tile-physics-border: rgba(56, 189, 248, 0.28);
-  --_tile-physics-border-hover: rgba(56, 189, 248, 0.52);
-  --_tile-physics-symbol-bg: rgba(56, 189, 248, 0.2);
-  --_tile-physics-accent: #7dd3fc;
-
-  --_tile-chemistry-bg: rgba(251, 191, 36, 0.15);
-  --_tile-chemistry-bg-end: rgba(245, 158, 11, 0.05);
-  --_tile-chemistry-bg-hover: rgba(251, 191, 36, 0.23);
-  --_tile-chemistry-border: rgba(251, 191, 36, 0.28);
-  --_tile-chemistry-border-hover: rgba(251, 191, 36, 0.52);
-  --_tile-chemistry-symbol-bg: rgba(251, 191, 36, 0.2);
-  --_tile-chemistry-accent: #fcd34d;
-
-  --_tile-botany-bg: rgba(52, 211, 153, 0.16);
-  --_tile-botany-bg-end: rgba(16, 185, 129, 0.05);
-  --_tile-botany-bg-hover: rgba(52, 211, 153, 0.24);
-  --_tile-botany-border: rgba(52, 211, 153, 0.28);
-  --_tile-botany-border-hover: rgba(52, 211, 153, 0.52);
-  --_tile-botany-symbol-bg: rgba(52, 211, 153, 0.2);
-  --_tile-botany-accent: #6ee7b7;
-
-  --_tile-zoology-bg: rgba(251, 113, 133, 0.16);
-  --_tile-zoology-bg-end: rgba(244, 63, 94, 0.06);
-  --_tile-zoology-bg-hover: rgba(251, 113, 133, 0.24);
-  --_tile-zoology-border: rgba(251, 113, 133, 0.28);
-  --_tile-zoology-border-hover: rgba(251, 113, 133, 0.52);
-  --_tile-zoology-symbol-bg: rgba(251, 113, 133, 0.2);
-  --_tile-zoology-accent: #fda4af;
-}
-
 .study-page,
 .study-page * {
   box-sizing: border-box;
@@ -158,16 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: clamp(1.25rem, 1rem + 1vw, 1.875rem);
-  color: var(--text-primary, var(--_study-text-primary));
-  font-family:
-    ui-sans-serif,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -175,7 +20,7 @@
 
 .study-page[data-theme='dark'],
 .study-page.dark {
-  background-color: var(--bg-card, var(--_study-bg-page));
+  background-color: var(--bg-card);
 }
 
 .study-title {
@@ -184,7 +29,7 @@
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.03em;
-  color: var(--text-primary, var(--_study-text-primary));
+  color: var(--text-primary);
   text-wrap: balance;
   overflow-wrap: break-word;
 }
@@ -203,7 +48,7 @@
   letter-spacing: 0.06em;
   text-transform: none;
   line-height: 1.35;
-  color: var(--text-secondary, var(--_study-text-secondary));
+  color: var(--text-secondary);
 }
 
 .study-up {
@@ -227,9 +72,9 @@ button.study-up,
   min-width: max(44px, 2.75rem);
   padding: 0.5rem 0.875rem;
   border-radius: 0.625rem;
-  border: 1px solid var(--border-subtle, var(--_study-border-subtle));
-  background-color: var(--bg-card, var(--_study-bg-card));
-  color: var(--text-primary, var(--_study-text-primary));
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-card);
+  color: var(--text-primary);
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -246,9 +91,9 @@ a.study-up:hover,
 button.study-up:hover,
 .study-up a:hover,
 .study-up button:hover {
-  background-color: var(--bg-elevated, var(--_study-bg-elevated));
-  border-color: var(--accent-primary, var(--_study-accent-primary));
-  color: var(--accent-primary, var(--_study-accent-primary));
+  background-color: var(--bg-elevated);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
 }
 
 .study-tabs {
@@ -258,8 +103,8 @@ button.study-up:hover,
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 0.875rem;
-  background-color: var(--bg-elevated, var(--_study-bg-elevated));
-  border: 1px solid var(--border-subtle, var(--_study-border-subtle));
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
 }
 
 .study-tabs a,
@@ -275,7 +120,7 @@ button.study-up:hover,
   border-radius: 0.625rem;
   border: 0;
   background-color: transparent;
-  color: var(--text-secondary, var(--_study-text-secondary));
+  color: var(--text-secondary);
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -291,15 +136,15 @@ button.study-up:hover,
 
 .study-tabs a:hover,
 .study-tabs button:hover {
-  color: var(--text-primary, var(--_study-text-primary));
-  background-color: var(--bg-card, var(--_study-bg-card));
+  color: var(--text-primary);
+  background-color: var(--bg-card);
 }
 
 .study-tabs a[aria-current='page'],
 .study-tabs button[aria-current='page'],
 .study-tabs [aria-current='page'] {
-  background-color: var(--cta-bg, var(--_study-cta-bg));
-  color: var(--cta-fg, var(--_study-cta-fg));
+  background-color: var(--cta-bg);
+  color: var(--cta-fg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
@@ -312,9 +157,9 @@ button.study-up:hover,
   min-height: max(44px, 3rem);
   padding: 0.1875rem 0.875rem;
   border-radius: 0.875rem;
-  background-color: var(--bg-elevated, var(--_study-bg-elevated));
-  border: 1px solid var(--border-subtle, var(--_study-border-subtle));
-  color: var(--text-secondary, var(--_study-text-secondary));
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.3;
@@ -325,13 +170,13 @@ button.study-up:hover,
 }
 
 .study-search:hover {
-  border-color: var(--accent-primary, var(--_study-accent-primary));
+  border-color: var(--accent-primary);
 }
 
 .study-search:focus-within {
-  background-color: var(--bg-card, var(--_study-bg-card));
-  border-color: var(--accent-primary, var(--_study-accent-primary));
-  outline: 2.5px solid var(--accent-primary, var(--_study-accent-primary));
+  background-color: var(--bg-card);
+  border-color: var(--accent-primary);
+  outline: 2.5px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
@@ -342,7 +187,7 @@ button.study-up:hover,
   padding: 0.375rem 0;
   border: 0;
   background: transparent;
-  color: var(--text-primary, var(--_study-text-primary));
+  color: var(--text-primary);
   font: inherit;
   font-size: 1rem;
   font-weight: 400;
@@ -352,7 +197,7 @@ button.study-up:hover,
 }
 
 .study-search input::placeholder {
-  color: var(--text-secondary, var(--_study-text-secondary));
+  color: var(--text-secondary);
   opacity: 0.85;
 }
 
@@ -360,16 +205,54 @@ button.study-up:hover,
   outline: none;
 }
 
+.subject-physics {
+  --subject-ink: var(--physics-ink);
+  --subject-tint: var(--physics-tint);
+  --subject-art: url('/subject-icons/kineticons--electron-logo.svg');
+}
+.subject-chemistry {
+  --subject-ink: var(--chemistry-ink);
+  --subject-tint: var(--chemistry-tint);
+  --subject-art: url('/subject-icons/arcticons--chemistry.svg');
+}
+.subject-botany {
+  --subject-ink: var(--botany-ink);
+  --subject-tint: var(--botany-tint);
+  --subject-art: url('/subject-icons/ph--plant-fill.svg');
+}
+.subject-zoology {
+  --subject-ink: var(--zoology-ink);
+  --subject-tint: var(--zoology-tint);
+  --subject-art: url('/subject-icons/uix-sharp--biology.svg');
+}
+.subject-cells {
+  --subject-ink: var(--botany-ink);
+  --subject-tint: var(--botany-tint);
+  --subject-art: url('/subject-icons/streamline--bacteria-virus-cells-biology-remix.svg');
+}
+
+.subject-icon {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  background-color: var(--subject-ink);
+  mask: var(--subject-art) center / contain no-repeat;
+}
+.subject-heading { display: flex; align-items: center; gap: 0.4em; }
+.subject-heading .subject-icon { width: 1.1em; height: 1.1em; }
+.chapter-art { display: inline-flex; font-size: 1.25rem; }
+@media (forced-colors: active) {
+  .subject-icon { forced-color-adjust: none; background: CanvasText; }
+}
+
 .subject-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-@media (min-width: 48em) {
+@media (min-width: 48rem) {
   .subject-tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
@@ -377,165 +260,154 @@ button.study-up:hover,
 }
 
 .subject-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.875rem;
-  min-width: 0;
-  min-height: max(44px, 7.5rem);
-  padding: 1rem;
-  border-radius: 1rem;
+  min-height: 7.25rem;
+  padding: 0.875rem;
+  overflow: hidden;
   text-decoration: none;
-  color: var(--text-primary, var(--_study-text-primary));
-  background-color: var(--bg-card, var(--_study-bg-card));
-  background-image:
-    radial-gradient(circle at 100% 0%, var(--_tile-tint-bg, transparent) 0%, transparent 68%),
-    linear-gradient(
-      155deg,
-      var(--_tile-tint-bg, transparent) 0%,
-      var(--_tile-tint-bg-end, transparent) 100%
-    );
-  border: 1px solid var(--_tile-tint-border, var(--border-subtle, var(--_study-border-subtle)));
-  box-shadow: var(--_study-shadow);
+  color: var(--text-primary);
+  background-color: color-mix(in srgb, var(--subject-tint) 65%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--subject-ink) 18%, transparent);
+  border-top: 3px solid var(--subject-ink);
+  border-radius: 0.875rem;
   transition:
     transform 160ms ease,
     border-color 160ms ease,
     box-shadow 160ms ease;
 }
 
-.subject-tile:hover {
-  transform: translateY(-1px);
+@media (min-width: 48rem) {
+  .subject-tile {
+    min-height: 8.5rem;
+    padding: 1.0625rem 1.125rem;
+  }
+}
+
+.subject-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 50%;
+  pointer-events: none;
   background-image:
-    radial-gradient(circle at 100% 0%, var(--_tile-tint-bg-hover, transparent) 0%, transparent 68%),
     linear-gradient(
-      155deg,
-      var(--_tile-tint-bg-hover, transparent) 0%,
-      var(--_tile-tint-bg, transparent) 100%
+      to right,
+      color-mix(in srgb, var(--subject-ink) 10%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--subject-ink) 10%, transparent) 1px,
+      transparent 1px
     );
-  border-color: var(--_tile-tint-border-hover, var(--accent-primary, var(--_study-accent-primary)));
-  box-shadow: var(--_study-shadow-hover);
+  background-size: 0.875rem 0.875rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+  mask-image: linear-gradient(to right, transparent, #000 30%);
 }
 
-.subject-tile:active {
-  transform: translateY(0);
-}
-
-.subject-tile.subject-physics {
-  --_tile-tint-bg: var(--_tile-physics-bg);
-  --_tile-tint-bg-end: var(--_tile-physics-bg-end);
-  --_tile-tint-bg-hover: var(--_tile-physics-bg-hover);
-  --_tile-tint-border: var(--_tile-physics-border);
-  --_tile-tint-border-hover: var(--_tile-physics-border-hover);
-  --_tile-symbol-bg: var(--_tile-physics-symbol-bg);
-  --_tile-accent: var(--_tile-physics-accent);
-}
-
-.subject-tile.subject-chemistry {
-  --_tile-tint-bg: var(--_tile-chemistry-bg);
-  --_tile-tint-bg-end: var(--_tile-chemistry-bg-end);
-  --_tile-tint-bg-hover: var(--_tile-chemistry-bg-hover);
-  --_tile-tint-border: var(--_tile-chemistry-border);
-  --_tile-tint-border-hover: var(--_tile-chemistry-border-hover);
-  --_tile-symbol-bg: var(--_tile-chemistry-symbol-bg);
-  --_tile-accent: var(--_tile-chemistry-accent);
-}
-
-.subject-tile.subject-botany {
-  --_tile-tint-bg: var(--_tile-botany-bg);
-  --_tile-tint-bg-end: var(--_tile-botany-bg-end);
-  --_tile-tint-bg-hover: var(--_tile-botany-bg-hover);
-  --_tile-tint-border: var(--_tile-botany-border);
-  --_tile-tint-border-hover: var(--_tile-botany-border-hover);
-  --_tile-symbol-bg: var(--_tile-botany-symbol-bg);
-  --_tile-accent: var(--_tile-botany-accent);
-}
-
-.subject-tile.subject-zoology {
-  --_tile-tint-bg: var(--_tile-zoology-bg);
-  --_tile-tint-bg-end: var(--_tile-zoology-bg-end);
-  --_tile-tint-bg-hover: var(--_tile-zoology-bg-hover);
-  --_tile-tint-border: var(--_tile-zoology-border);
-  --_tile-tint-border-hover: var(--_tile-zoology-border-hover);
-  --_tile-symbol-bg: var(--_tile-zoology-symbol-bg);
-  --_tile-accent: var(--_tile-zoology-accent);
+.subject-tile > * {
+  position: relative;
+  z-index: 1;
 }
 
 .tile-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
-  width: 100%;
-  min-width: 0;
 }
 
 .tile-symbol {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.25rem;
-  min-height: 2.25rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.625rem;
-  background-color: var(--_tile-symbol-bg, var(--bg-elevated, var(--_study-bg-elevated)));
-  color: var(--_tile-accent, var(--accent-primary, var(--_study-accent-primary)));
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1;
   flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  background-color: var(--subject-tint);
+  color: var(--subject-ink);
 }
 
-.tile-symbol svg {
-  width: 1.25em;
-  height: 1.25em;
+.tile-symbol > * {
   display: block;
+  width: 1.875rem;
+  height: 1.875rem;
+
+}
+
+@media (min-width: 48rem) {
+  .tile-symbol {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .tile-symbol > * {
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+}
+
+.tile-arrow {
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  transition: transform 160ms ease, color 160ms ease;
 }
 
 .tile-title {
-  margin: 0;
-  font-size: 1.0625rem;
+  margin: 0.625rem 0 0;
+  font-size: clamp(1.125rem, 2.4vw, 1.375rem);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
-  color: var(--text-primary, var(--_study-text-primary));
-  overflow-wrap: break-word;
-  min-width: 0;
+  color: var(--text-primary);
 }
 
 .tile-count {
-  margin: 0;
+  margin: 0.1875rem 0 0;
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary, var(--_study-text-secondary));
-  overflow-wrap: break-word;
-  min-width: 0;
+  color: var(--text-secondary);
 }
 
-.tile-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--_tile-accent, var(--text-secondary, var(--_study-text-secondary)));
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1;
-  transition: transform 160ms ease;
+@media (hover: hover) {
+  .subject-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--subject-ink);
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--subject-ink) 35%, transparent);
+  }
+
+  .subject-tile:hover .tile-arrow {
+    transform: translateX(3px);
+    color: var(--subject-ink);
+  }
 }
 
-.tile-header .tile-arrow {
-  margin-inline-start: auto;
-  align-self: center;
+.subject-tile:focus-visible {
+  outline: 2px solid var(--subject-ink);
+  outline-offset: 2px;
 }
 
-.subject-tile > .tile-arrow {
-  align-self: flex-end;
+.subject-tile:active {
+  transform: translateY(0);
 }
 
-.subject-tile:hover .tile-arrow {
-  transform: translateX(2px);
+@media (prefers-reduced-motion: reduce) {
+  .subject-tile,
+  .tile-arrow {
+    transition: none;
+  }
+
+  .subject-tile:hover,
+  .subject-tile:active,
+  .subject-tile:hover .tile-arrow {
+    transform: none;
+  }
 }
 
 .study-list {
@@ -544,7 +416,7 @@ button.study-up:hover,
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--border-subtle, var(--_study-border-subtle));
+  border-top: 1px solid var(--border-subtle);
   font-variant-numeric: tabular-nums;
 }
 
@@ -563,8 +435,8 @@ button.study-up:hover,
   min-width: 0;
   min-height: max(44px, 3.25rem);
   padding: 0.75rem 0.5rem;
-  border-bottom: 1px solid var(--border-subtle, var(--_study-border-subtle));
-  color: var(--text-primary, var(--_study-text-primary));
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   text-decoration: none;
   font-size: 1rem;
   font-weight: 500;
@@ -583,7 +455,7 @@ button.study-up:hover,
 .study-row > :last-child {
   flex: 0 0 auto;
   margin-inline-start: auto;
-  color: var(--text-secondary, var(--_study-text-secondary));
+  color: var(--text-secondary);
   transition:
     transform 160ms ease,
     color 150ms ease;
@@ -591,16 +463,16 @@ button.study-up:hover,
 
 .study-row:hover,
 .study-row:active {
-  background-color: var(--bg-elevated, var(--_study-bg-elevated));
+  background-color: var(--bg-elevated);
 }
 
 .study-row:hover > :last-child {
-  color: var(--accent-primary, var(--_study-accent-primary));
+  color: var(--accent-primary);
   transform: translateX(2px);
 }
 
 .study-primary {
-  color: var(--text-primary, var(--_study-text-primary));
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -616,8 +488,8 @@ button.study-primary {
   padding: 0.625rem 1.125rem;
   border-radius: 0.75rem;
   border: 1px solid transparent;
-  background-color: var(--cta-bg, var(--_study-cta-bg));
-  color: var(--cta-fg, var(--_study-cta-fg));
+  background-color: var(--cta-bg);
+  color: var(--cta-fg);
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -644,7 +516,7 @@ button.study-primary:active {
   font-size: 0.9375rem;
   font-weight: 400;
   line-height: 1.5;
-  color: var(--text-secondary, var(--_study-text-secondary));
+  color: var(--text-secondary);
   overflow-wrap: break-word;
 }
 
@@ -662,12 +534,12 @@ a.study-up:focus-visible,
 button.study-up:focus-visible,
 .study-up a:focus-visible,
 .study-up button:focus-visible {
-  outline: 2.5px solid var(--accent-primary, var(--_study-accent-primary));
+  outline: 2.5px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
 .subject-tile:focus-visible {
-  outline: 2.5px solid var(--_tile-accent, var(--accent-primary, var(--_study-accent-primary)));
+  outline: 2.5px solid var(--subject-ink);
   outline-offset: 2px;
 }
 
@@ -747,7 +619,7 @@ button.study-up:focus-visible,
   text-align: start;
   gap: 0.8rem;
 }
-.study-row > span:not(.chapter-num) {
+.study-row > span:not(.chapter-num, .subject-icon) {
   flex: 1;
   min-width: 0;
 }
@@ -811,9 +683,16 @@ button.study-up:focus-visible,
   margin-bottom: 0.65rem;
 }
 .lesson-paper {
-  line-height: 1.6;
+  padding: clamp(1rem, 3vw, 2rem);
   overflow-wrap: anywhere;
 }
+.lesson-paper .prose-neet {
+  max-width: 65ch;
+  margin-inline: auto;
+  line-height: 1.75;
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+}
+.lesson-paper .prose-neet > :first-child { margin-top: 0; }
 .lesson-paper [id],
 #lesson-heading {
   scroll-margin-top: 5rem;
@@ -884,3 +763,46 @@ button.study-up:focus-visible,
     flex-wrap: wrap;
   }
 }
+
+.recall-tools {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: .875rem;
+  margin-bottom: 1.25rem;
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+.lesson-paper:not(:has([data-recall-term])) .recall-tools { display: none; }
+.recall-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem .875rem;
+  min-height: 44px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+  border-radius: .625rem;
+  color: var(--text-primary);
+}
+.recall-tools button[aria-pressed='true'] {
+  color: var(--accent-primary);
+  background: var(--accent-soft);
+  border-color: currentColor;
+}
+.recall-term {
+  max-width: 100%;
+  text-align: start;
+  vertical-align: baseline;
+  font: inherit;
+  font-weight: 650;
+  padding: 0 .2em;
+  cursor: pointer;
+  background: var(--accent-soft);
+  border-bottom: 2px dashed var(--accent-primary);
+  border-radius: .2em;
+}
+.recall-term[aria-pressed='false'] span { visibility: hidden; }
+.recall-term[aria-pressed='true'] { border-bottom-style: solid; }

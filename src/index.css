@@ -1,24 +1,41 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: Quicksand;
+  src: url('/fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
 :root {
-  --bg-canvas: #fbfbfd;
+  --font-ui: Quicksand, system-ui, sans-serif;
+  --physics-ink: #1d4ed8;
+  --physics-tint: #dbeafe;
+  --chemistry-ink: #a54200;
+  --chemistry-tint: #ffedd5;
+  --botany-ink: #046c4e;
+  --botany-tint: #d1fae5;
+  --zoology-ink: #11626d;
+  --zoology-tint: #d2f0ef;
+  --bg-canvas: #f8fafc;
   --bg-card: #ffffff;
   --bg-elevated: #f2f4f7;
   --border-subtle: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.16);
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-primary: #2563eb;
+  --text-muted: #58677b;
+  --accent-primary: #1d4ed8;
   --accent-soft: rgba(37, 99, 235, 0.08);
   --accent-fg: #ffffff;
   --cta-bg: #0f172a;
-  --cta-fg: #fbfbfd;
-  --semantic-pos: #059669;
+  --cta-fg: #f8fafc;
+  --semantic-pos: #046c4e;
   --semantic-pos-soft: rgba(5, 150, 105, 0.08);
   --semantic-neg: #dc2626;
   --semantic-neg-soft: rgba(220, 38, 38, 0.08);
-  --semantic-warn: #d97706;
+  --semantic-warn: #92400e;
   --semantic-warn-soft: rgba(217, 119, 6, 0.09);
   --semantic-review: #7c3aed;
   --semantic-review-soft: rgba(124, 58, 237, 0.08);
@@ -29,19 +46,28 @@
 }
 
 html.dark {
-  --bg-canvas: #0e1013;
-  --bg-card: #15181c;
+  color-scheme: dark;
+  --physics-ink: #89baff;
+  --physics-tint: #132642;
+  --chemistry-ink: #ffab73;
+  --chemistry-tint: #352017;
+  --botany-ink: #61dfac;
+  --botany-tint: #0f2e23;
+  --zoology-ink: #77dbdc;
+  --zoology-tint: #123136;
+  --bg-canvas: #0f141b;
+  --bg-card: #19212c;
   --bg-elevated: #1d2127;
   --border-subtle: rgba(248, 250, 252, 0.08);
   --border-strong: rgba(248, 250, 252, 0.16);
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-primary: #3b82f6;
+  --text-muted: #a0aec0;
+  --accent-primary: #86b9ff;
   --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-fg: #ffffff;
+  --accent-fg: #0f141b;
   --cta-bg: #f1f5f9;
-  --cta-fg: #0e1013;
+  --cta-fg: #0f141b;
   --semantic-pos: #34d399;
   --semantic-pos-soft: rgba(52, 211, 153, 0.12);
   --semantic-neg: #f87171;
@@ -55,11 +81,35 @@ html.dark {
   --sheet-shadow: 0 20px 52px rgba(0, 0, 0, 0.55);
 }
 
+html[data-theme='parchment'] {
+  color-scheme: light;
+  --bg-canvas: #f4ecd8;
+  --bg-card: #fff9ea;
+  --bg-elevated: #eae0c9;
+  --text-primary: #262018;
+  --text-secondary: #574d3e;
+  --text-muted: #665944;
+  --border-subtle: #d9cdb3;
+  --border-strong: #b5a588;
+  --cta-bg: #342b20;
+  --cta-fg: #fff9ea;
+  --accent-primary: #1e518a;
+  --accent-soft: #e0e6eb;
+  --physics-ink: #1d4d9f;
+  --physics-tint: #dce6f4;
+  --chemistry-ink: #9e4306;
+  --chemistry-tint: #f5dfcc;
+  --botany-ink: #14683e;
+  --botany-tint: #d6ecdf;
+  --zoology-ink: #185e62;
+  --zoology-tint: #d6e9e4;
+}
+
 html,
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-ui);
   font-feature-settings: 'cv02', 'cv03', 'cv04';
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -147,6 +197,7 @@ body {
 
 /* Mobile-safe KaTeX and Markdown tables (360px-430px zero horizontal overflow) */
 .prose-neet {
+  font-family: system-ui, sans-serif;
   color: var(--text-primary);
   font-size: 0.9375rem;
   line-height: 1.72;
@@ -159,6 +210,7 @@ body {
 .prose-neet h2,
 .prose-neet h3,
 .prose-neet h4 {
+  font-family: var(--font-ui);
   color: var(--text-primary);
   font-weight: 600;
   line-height: 1.3;
@@ -289,4 +341,15 @@ body {
 
 .pb-safe {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
+.exam-subject {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+}
+button[aria-pressed='true'] .exam-subject .subject-icon { background: currentColor; }
+@media (max-width: 27rem) {
+  .exam-subject { flex-direction: column; gap: .15rem; }
 }

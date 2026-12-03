@@ -1,3 +1,4 @@
+import { SubjectIcon } from '../portal/SubjectIcon';
 import { useState } from 'react';
 import { Bookmark, Check, Flag, X, ZoomIn } from 'lucide-react';
 import { SUBJECT_META, type Question, type QuestionReportReason } from '../../types/database';
@@ -41,11 +42,7 @@ export function QuestionCard({
               Q.{String(questionNumber).padStart(2, '0')}
             </span>
             <span className="text-[var(--text-muted)]">·</span>
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: subjectMeta.dotColor }}
-            />
+            <SubjectIcon subject={question.subject} />
             <span className="font-medium text-[var(--text-secondary)]">{subjectMeta.label}</span>
           </div>
           <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] tabular-nums">
@@ -124,11 +121,11 @@ export function QuestionCard({
             if (isCorrect) {
               cardStyle =
                 'border-[var(--semantic-pos)] bg-[var(--semantic-pos-soft)] text-[var(--text-primary)]';
-              bubbleStyle = 'border-[var(--semantic-pos)] bg-[var(--semantic-pos)] text-white';
+              bubbleStyle = 'border-[var(--semantic-pos)] bg-[var(--semantic-pos)] text-[var(--accent-fg)]';
             } else if (isSelected && !isCorrect) {
               cardStyle =
                 'border-[var(--semantic-neg)] bg-[var(--semantic-neg-soft)] text-[var(--text-primary)]';
-              bubbleStyle = 'border-[var(--semantic-neg)] bg-[var(--semantic-neg)] text-white';
+              bubbleStyle = 'border-[var(--semantic-neg)] bg-[var(--semantic-neg)] text-[var(--accent-fg)]';
             }
           } else if (isSelected) {
             cardStyle =

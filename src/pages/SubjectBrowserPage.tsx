@@ -1,3 +1,4 @@
+import { SubjectIcon } from '../components/portal/SubjectIcon';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { MobileShell } from '../components/layout/MobileShell';
@@ -36,7 +37,10 @@ export function SubjectBrowserPage() {
             ‹ All subjects
           </Link>
         )}
-        <h1 className="study-title">{title}</h1>
+        <h1 className="study-title subject-heading">
+          {subject && <SubjectIcon subject={subject} />}
+          {title}
+        </h1>
         {!subject && raw !== 'all' ? (
           <p>
             Subject unavailable. <Link to="/subjects/all">Browse subjects</Link>

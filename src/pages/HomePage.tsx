@@ -1,5 +1,7 @@
+import { SubjectIcon } from '../components/portal/SubjectIcon';
+import { SUBJECT_META } from '../types/database';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, CalendarDays, ListChecks } from 'lucide-react';
+import { ArrowRight, CalendarDays, ListChecks } from 'lucide-react';
 import { MobileShell } from '../components/layout/MobileShell';
 import { StudyPicker } from '../components/portal/StudyPicker';
 import { useCatalog } from '../lib/catalog';
@@ -38,21 +40,23 @@ export function HomePage() {
         {!searching && recent && (
           <section className="study-section">
             <h2>Continue studying</h2>
-            <Link
-              className="study-row study-list"
-              to={
-                recent.lesson
-                  ? lessonHref(recent.slug, recent.lesson, recent.topic)
-                  : '/chapter/' + recent.slug
-              }
-            >
-              <BookOpen />
-              <span>
-                <strong>{recent.title}</strong>
-                <small>{recent.subject}</small>
-              </span>
-              <ArrowRight size={18} />
-            </Link>
+            <div className="study-list">
+              <Link
+                className="study-row"
+                to={
+                  recent.lesson
+                    ? lessonHref(recent.slug, recent.lesson, recent.topic)
+                    : '/chapter/' + recent.slug
+                }
+              >
+                <SubjectIcon subject={recent.subject} />
+                <span>
+                  <strong>{recent.title}</strong>
+                  <small>{SUBJECT_META[recent.subject]?.label ?? recent.subject}</small>
+                </span>
+                <ArrowRight size={18} />
+              </Link>
+            </div>
           </section>
         )}
         {!searching && (

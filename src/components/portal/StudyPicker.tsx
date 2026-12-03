@@ -1,3 +1,4 @@
+import { SubjectIcon } from './SubjectIcon';
 import { ChevronRight, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
@@ -157,6 +158,9 @@ export function StudyPicker({
                     <small>Material coming soon</small>
                   ) : null}
                 </span>
+                {(ch.slug === 'cell-the-unit-of-life' || ch.slug === 'microbes-in-human-welfare') && (
+                  <i className="chapter-art" aria-hidden><SubjectIcon subject="cells" /></i>
+                )}
                 <ChevronRight size={16} />
               </Link>
             ))}

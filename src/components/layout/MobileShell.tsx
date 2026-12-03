@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, Moon, Search, Shield, Sun } from 'lucide-react';
+import { ArrowLeft, BookOpen, Moon, Search, Shield, Sun } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useTheme } from '../../contexts/ThemeContext';
+import { themeNames, useTheme } from '../../contexts/ThemeContext';
 import { BottomNav, PRIMARY_NAV_ITEMS } from './BottomNav';
 import { CommandSpotlight } from './CommandSpotlight';
 
@@ -45,7 +45,9 @@ export function MobileShell({
 }: MobileShellProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, next, toggleTheme } = useTheme();
+  const ThemeIcon = { light: Sun, dark: Moon, parchment: BookOpen }[next];
+  const themeAction = 'Switch to ' + next + ' mode (' + themeNames[next] + ')';
   const { isDemoMode, isAdmin } = useAuth();
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
@@ -84,7 +86,7 @@ export function MobileShell({
             type="button"
             onClick={() => setSpotlightOpen(true)}
             aria-label="Open Spotlight Search"
-            className="interactive-control flex h-9 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="interactive-control flex h-11 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             <span className="flex items-center gap-2">
               <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -137,15 +139,12 @@ export function MobileShell({
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="interactive-control flex h-9 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            aria-label={themeAction}
+            title={themeAction}
+            className="interactive-control flex h-11 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            <span>{theme === 'dark' ? 'Obsidian Dark' : 'Daylight Paper'}</span>
-            {theme === 'dark' ? (
-              <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
-            ) : (
-              <Moon className="h-3.5 w-3.5" strokeWidth={1.5} />
-            )}
+            <span>{themeNames[theme]}</span>
+            <ThemeIcon size={17} aria-hidden />
           </button>
           {isDemoMode && (
             <p className="flex items-center gap-1.5 px-1 font-mono text-[10px] text-[var(--text-muted)]">
@@ -170,7 +169,7 @@ export function MobileShell({
                 type="button"
                 onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(upTo))}
                 aria-label="Go back"
-                className="interactive-control flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="interactive-control flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -194,7 +193,7 @@ export function MobileShell({
               <Link
                 to="/admin"
                 aria-label="Open Admin Dashboard"
-                className="interactive-control flex h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] md:hidden"
+                className="interactive-control flex min-h-11 min-w-11 justify-center items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] md:hidden"
               >
                 <Shield className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
               </Link>
@@ -203,7 +202,7 @@ export function MobileShell({
               type="button"
               onClick={() => setSpotlightOpen(true)}
               aria-label="Search chapters"
-              className="interactive-control flex h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="interactive-control flex min-h-11 min-w-11 justify-center items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <Search className="h-4 w-4" strokeWidth={1.5} />
               <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-muted)]">
@@ -213,14 +212,11 @@ export function MobileShell({
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="interactive-control flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:hidden"
+              aria-label={themeAction}
+              title={themeAction}
+              className="interactive-control flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:hidden"
             >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" strokeWidth={1.5} />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.5} />
-              )}
+              <ThemeIcon size={17} aria-hidden />
             </button>
           </div>
         </div>

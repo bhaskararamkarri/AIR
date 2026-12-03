@@ -738,7 +738,6 @@ export function ProfilePage() {
         <details className="study-disclosure">
           <summary>Account settings</summary>
           <div className="space-y-4">
-            {' '}
             {/* Identity / Role Card */}
             <section className="surface-card rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
@@ -929,6 +928,7 @@ export function ProfilePage() {
                 </button>
               </section>
             )}
+            <a className="study-up" href="/subject-icons/credits.txt">Font and icon credits</a>
           </div>
         </details>
       </div>

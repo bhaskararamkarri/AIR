@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#FBFBFD" />
+    <meta name="theme-color" content="#F8FAFC" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta
@@ -14,12 +14,15 @@
       content="AIR — NEET-UG study desk for NCERT synopses, flashcards, mindmaps, and NTA CBT mock exams"
     />
     <title>AIR — NEET-UG Study Desk &amp; Mock Exams</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/fonts/Quicksand-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin />
+    <script>
+      try {
+        const saved = localStorage.getItem('air_portal_theme_v1');
+        const theme = saved === 'dark' || saved === 'parchment' ? saved : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      } catch { /* Storage can be unavailable in private browsing. */ }
+    </script>
   </head>
   <body class="antialiased">
     <div id="root"></div>

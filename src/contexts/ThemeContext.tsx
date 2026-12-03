@@ -1,9 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-export type ThemeMode = 'dark' | 'light';
+export type ThemeMode = 'light' | 'dark' | 'parchment';
+
+export const themeNames = { light: 'Clinical Calm', dark: 'Midnight Slate', parchment: 'Warm Parchment' };
+const themeColors = { light: '#F8FAFC', dark: '#0F141B', parchment: '#F4ECD8' };
+const nextTheme: Record<ThemeMode, ThemeMode> = { light: 'dark', dark: 'parchment', parchment: 'light' };
 
 interface ThemeContextValue {
   theme: ThemeMode;
+  next: ThemeMode;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
 }
@@ -15,7 +20,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'dark' ? 'dark' : 'light';
+      return saved === 'dark' || saved === 'parchment' ? saved : 'light';
     } catch {
       return 'light';
     }
@@ -23,14 +28,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    root.dataset.theme = theme;
+    root.classList.toggle('dark', theme === 'dark');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0E1013' : '#FBFBFD');
+      metaTheme.setAttribute('content', themeColors[theme]);
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -40,10 +42,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   const setTheme = (next: ThemeMode) => setThemeState(next);
-  const toggleTheme = () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = () => setThemeState((prev) => nextTheme[prev]);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, next: nextTheme[theme], toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

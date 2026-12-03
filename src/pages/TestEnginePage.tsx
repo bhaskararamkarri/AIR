@@ -1,3 +1,4 @@
+import { SubjectIcon } from '../components/portal/SubjectIcon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { m } from 'motion/react';
@@ -489,7 +490,7 @@ function TestSession() {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open question palette"
-              className="interactive-control flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] lg:hidden"
+              className="interactive-control flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] lg:hidden"
             >
               <Grid3X3 className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
               <span>Palette</span>
@@ -497,7 +498,7 @@ function TestSession() {
             <button
               type="button"
               onClick={() => setSubmitConfirmOpen(true)}
-              className="interactive-control flex h-10 items-center rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-medium text-[var(--cta-fg)]"
+              className="interactive-control flex min-h-11 items-center rounded-lg bg-[var(--cta-bg)] px-3.5 text-xs font-medium text-[var(--cta-fg)]"
             >
               Submit
             </button>
@@ -514,9 +515,10 @@ function TestSession() {
                 <button
                   key={sec.id}
                   type="button"
+                  aria-pressed={active}
                   disabled={targetIdx === undefined}
                   onClick={() => targetIdx !== undefined && goToIndex(targetIdx)}
-                  className={`interactive-control relative min-h-[36px] rounded-lg text-xs font-medium disabled:opacity-35 ${
+                  className={`interactive-control relative min-h-11 rounded-lg text-xs font-medium disabled:opacity-35 ${
                     active
                       ? 'text-[var(--cta-fg)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
@@ -529,7 +531,9 @@ function TestSession() {
                       className="absolute inset-0 rounded-lg bg-[var(--cta-bg)]"
                     />
                   )}
-                  <span className="relative z-10">{sec.label}</span>
+                  <span className="exam-subject relative z-10">
+                    <SubjectIcon subject={sec.id} />{sec.label}
+                  </span>
                 </button>
               );
             })}

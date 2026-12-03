@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Lesson } from '../../lib/outline';
 import { lessonHref } from '../../lib/catalogModel';
@@ -13,6 +14,8 @@ export function LessonReader({
   lessons: Lesson[];
   selected: string | null;
 }) {
+  const [recall, setRecall] = useState(false);
+  const RecallIcon = recall ? EyeOff : Eye;
   const { hash } = useLocation();
   const index = lessons.findIndex((item) => item.id === selected);
   const lesson = lessons[index];
@@ -60,7 +63,19 @@ export function LessonReader({
         </details>
       )}
       <article className="lesson-paper">
-        <MarkdownMath content={lesson.body} topics={lesson.topics} />
+        <div className="recall-tools">
+          <button type="button" aria-pressed={recall} onClick={() => setRecall(!recall)}>
+            <RecallIcon size={17} aria-hidden /> Active recall
+          </button>
+          {recall && <span>Tap a hidden term to reveal it.</span>}
+        </div>
+        <MarkdownMath
+          key={slug + lesson.id}
+          recall={recall}
+          content={lesson.body}
+          topics={lesson.topics}
+          skipHeadingAt={index === 0 ? lesson.headingLine : 1}
+        />
       </article>
       <nav className="study-tools" aria-label="Lesson navigation">
         {index > 0 && <Link to={lessonHref(slug, lessons[index - 1].id)}>‹ Previous lesson</Link>}

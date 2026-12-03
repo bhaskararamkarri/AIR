@@ -66,6 +66,9 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeVisible();
     fireEvent.click(screen.getAllByRole('button', { name: /Switch to dark mode/ })[0]);
     expect(document.documentElement).toHaveClass('dark');
+    fireEvent.click(screen.getAllByRole('button', { name: /Switch to parchment mode/ })[0]);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'parchment');
+    expect(localStorage.getItem('air_portal_theme_v1')).toBe('parchment');
   });
 
   it('opens global search and distinguishes chapters with the same title', async () => {
