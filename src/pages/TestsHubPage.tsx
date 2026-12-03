@@ -1,245 +1,212 @@
-import { useCallback, useEffect, useState } from 'react';
-import { m } from 'motion/react';
-import { AlertTriangle, Bookmark, Calendar, ChevronRight, Layers } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, CalendarDays, ListChecks } from 'lucide-react';
 import { MobileShell } from '../components/layout/MobileShell';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
+import { StudyPicker } from '../components/portal/StudyPicker';
+import { PracticeSetup } from '../components/portal/PracticeSetup';
+import { useCatalog } from '../lib/catalog';
+import { getChapterWorkspaceData, listQuestionBookmarks } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { type CatalogChapter, paperYears, subjects } from '../lib/catalogModel';
 import {
-  listAvailablePyqYears,
-  listChaptersWithCounts,
-  listQuestionBookmarks,
-} from '../lib/api';
-import { SUBJECT_META, type ChapterWithCounts, type QuestionBookmark } from '../types/database';
+  SUBJECT_META,
+  type Subject,
+  type Question,
+  type QuestionBookmark,
+} from '../types/database';
+
+function Setup({ chapter, year }: { chapter: CatalogChapter; year?: number }) {
+  const [questions, setQuestions] = useState<Question[]>();
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError('');
+    getChapterWorkspaceData(chapter.slug)
+      .then((data) => {
+        if (active) setQuestions(data.questions);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Could not load practice questions.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [chapter.slug, version]);
+  if (error) return <ErrorBanner message={error} onRetry={() => setVersion((n) => n + 1)} />;
+  return questions ? (
+    <PracticeSetup chapter={chapter} questions={questions} year={year} />
+  ) : (
+    <p role="status">Loading questions…</p>
+  );
+}
 
 export function TestsHubPage() {
+  const [params, setParams] = useSearchParams();
+  const { rows, loading, error, retry } = useCatalog();
   const { user } = useAuth();
-  const [tab, setTab] = useState<'full' | 'chapter'>('full');
-  const [years, setYears] = useState<{ year: number; count: number }[]>([]);
-  const [chapters, setChapters] = useState<ChapterWithCounts[]>([]);
   const [bookmarks, setBookmarks] = useState<QuestionBookmark[]>([]);
-  const [instantSolution, setInstantSolution] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const loadHub = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const [pyqYears, chapterRows, savedBookmarks] = await Promise.all([
-        listAvailablePyqYears(),
-        listChaptersWithCounts(),
-        listQuestionBookmarks(user?.id ?? null).catch(() => []),
-      ]);
-      setYears(pyqYears);
-      setChapters(chapterRows.filter((c) => c.question_count > 0));
-      setBookmarks(savedBookmarks);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Unable to load mock tests');
-    }
-  }, [user?.id]);
-
   useEffect(() => {
-    loadHub();
-  }, [loadHub]);
-
-  const mistakeCount = bookmarks.filter((b) => b.source === 'mistake').length;
-
+    let active = true;
+    listQuestionBookmarks(user?.id ?? null)
+      .then((data) => {
+        if (active) setBookmarks(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+  const kind = params.get('kind');
+  const year = Number(params.get('year')) || undefined;
+  const subject = subjects.find((s) => s === params.get('subject'));
+  const papers = paperYears(rows);
+  const paper = papers.find((p) => p.year === year);
+  const choices = rows
+    .map((ch) => (year ? { ...ch, question_count: ch.years[year] ?? 0 } : ch))
+    .filter((ch) => ch.question_count > 0);
+  const chapter = choices.find((ch) => ch.id === params.get('chapter'));
+  function href(s?: Subject, level?: number, ch?: CatalogChapter) {
+    const query = new URLSearchParams({ kind: 'practice' });
+    if (year) query.set('year', String(year));
+    if (s) query.set('subject', s);
+    if (level) query.set('class', String(level));
+    if (ch) query.set('chapter', ch.id);
+    return '/tests?' + query;
+  }
+  const title =
+    kind === 'papers'
+      ? year
+        ? 'NEET ' + year
+        : 'Previous-year papers'
+      : kind === 'practice'
+        ? subject
+          ? SUBJECT_META[subject].label + ' practice'
+          : 'Chapter practice'
+        : 'Exams';
   return (
-    <MobileShell title="NTA Mock Tests">
-      <div className="space-y-4">
-        {loadError && <ErrorBanner message={loadError} onRetry={loadHub} />}
-
-        {/* Revision Queues: Mistake Notebook & Bookmarked Questions */}
-        {bookmarks.length > 0 && (
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {mistakeCount > 0 && (
+    <MobileShell title="Exams" showBack upTo="/tests">
+      <div className="study-page">
+        {kind && (
+          <Link
+            className="study-up"
+            to={
+              kind === 'papers' && year
+                ? '/tests?kind=papers'
+                : kind === 'practice' && chapter
+                  ? href(subject, chapter.class_level)
+                  : kind === 'practice' && subject
+                    ? href()
+                    : '/tests'
+            }
+          >
+            ‹{' '}
+            {kind === 'papers' && year
+              ? 'Previous-year papers'
+              : kind === 'practice' && subject
+                ? 'Chapter practice'
+                : 'Exams'}
+          </Link>
+        )}
+        <h1 className="study-title">{title}</h1>
+        {error ? (
+          <ErrorBanner message={error} onRetry={retry} />
+        ) : loading ? (
+          <p role="status">Loading exams…</p>
+        ) : kind === 'papers' && year ? (
+          paper ? (
+            <section className="study-section study-list paper-detail">
+              <h2>{paper.complete ? 'Timed paper' : 'Partial paper'}</h2>
+              <p>
+                {paper.complete
+                  ? '180 questions · 180 min · +4 / −1'
+                  : paper.count + ' available questions'}
+              </p>
               <Link
-                to="/test/chapter_drill/mistakes?instant=1"
-                className="surface-card interactive-control flex items-center justify-between gap-3 rounded-xl px-4 py-3 hover:border-[var(--border-strong)]"
+                className="study-primary"
+                to={paper.complete ? '/test/full_pyq/' + year : href()}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <AlertTriangle
-                    className="h-4 w-4 shrink-0 text-[var(--semantic-neg)]"
-                    strokeWidth={1.5}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      Mistake Notebook Drill
-                    </p>
-                    <p className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
-                      {mistakeCount} missed PYQs
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                  strokeWidth={1.5}
-                />
+                {paper.complete ? 'Start timed paper' : 'Practise available questions'}
               </Link>
-            )}
-
-            <Link
-              to="/test/chapter_drill/bookmarks?instant=1"
-              className="surface-card interactive-control flex items-center justify-between gap-3 rounded-xl px-4 py-3 hover:border-[var(--border-strong)]"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Bookmark
-                  className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
-                  strokeWidth={1.5}
-                />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[var(--text-primary)]">
-                    Bookmarked Questions
-                  </p>
-                  <p className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
-                    {bookmarks.length} saved PYQs
-                  </p>
+            </section>
+          ) : (
+            <p>Paper unavailable.</p>
+          )
+        ) : kind === 'papers' ? (
+          <>
+            {[true, false].map((complete) => (
+              <section className="study-section" key={String(complete)}>
+                <h2>{complete ? 'Timed papers' : 'Partial papers'}</h2>
+                <div className="study-list">
+                  {papers
+                    .filter((p) => p.complete === complete)
+                    .map((p) => (
+                      <Link
+                        className="study-row"
+                        key={p.year}
+                        to={'/tests?kind=papers&year=' + p.year}
+                      >
+                        <strong>NEET {p.year}</strong>
+                        <small>
+                          {complete ? '180 questions' : p.count + ' available questions'}
+                        </small>
+                        <ArrowRight size={16} />
+                      </Link>
+                    ))}
                 </div>
-              </div>
-              <ChevronRight
-                className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                strokeWidth={1.5}
+                {!papers.some((p) => p.complete === complete) && (
+                  <p>No papers available in this section.</p>
+                )}
+              </section>
+            ))}
+          </>
+        ) : kind === 'practice' ? (
+          chapter ? (
+            <Setup key={chapter.id + '-' + year} chapter={chapter} year={year} />
+          ) : (
+            <>
+              {year && <p className="study-muted">Questions from NEET {year}</p>}
+              <StudyPicker
+                practice
+                rows={choices}
+                params={params}
+                subject={subject}
+                href={href}
+                change={(q) => {
+                  const next = new URLSearchParams(params);
+                  if (q) next.set('q', q);
+                  else next.delete('q');
+                  setParams(next, { replace: true });
+                }}
               />
+            </>
+          )
+        ) : (
+          <div className="study-list">
+            <Link className="study-row" to="/tests?kind=papers">
+              <CalendarDays />
+              <span>
+                <strong>Previous-year papers</strong>
+                <small>Take a timed paper by year</small>
+              </span>
+              <ArrowRight size={16} />
+            </Link>
+            <Link className="study-row" to="/tests?kind=practice">
+              <ListChecks />
+              <span>
+                <strong>Chapter practice</strong>
+                <small>Practise questions from one chapter</small>
+              </span>
+              <ArrowRight size={16} />
             </Link>
           </div>
         )}
-
-        <div className="surface-card grid grid-cols-2 gap-1 rounded-xl p-1">
-          <button
-            type="button"
-            onClick={() => setTab('full')}
-            className={`interactive-control relative flex min-h-[40px] items-center justify-center gap-2 rounded-lg text-xs font-medium ${
-              tab === 'full'
-                ? 'text-[var(--cta-fg)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            {tab === 'full' && (
-              <m.span
-                layoutId="tests-hub-tab"
-                transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                className="absolute inset-0 rounded-lg bg-[var(--cta-bg)]"
-              />
-            )}
-            <Calendar className="relative z-10 h-4 w-4" strokeWidth={1.5} />
-            <span className="relative z-10">Full PYQ Papers</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('chapter')}
-            className={`interactive-control relative flex min-h-[40px] items-center justify-center gap-2 rounded-lg text-xs font-medium ${
-              tab === 'chapter'
-                ? 'text-[var(--cta-fg)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            {tab === 'chapter' && (
-              <m.span
-                layoutId="tests-hub-tab"
-                transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                className="absolute inset-0 rounded-lg bg-[var(--cta-bg)]"
-              />
-            )}
-            <Layers className="relative z-10 h-4 w-4" strokeWidth={1.5} />
-            <span className="relative z-10">Chapter Drills</span>
-          </button>
-        </div>
-
-        {tab === 'full' ? (
-          <div className="space-y-3">
-            <div className="surface-card rounded-xl px-4 py-3 text-xs text-[var(--text-secondary)] tabular-nums">
-              <span className="font-medium text-[var(--text-primary)]">NEET-UG pattern:</span> 180
-              compulsory MCQs (Physics 45, Chemistry 45, Botany 45, Zoology 45) · 180 min · +4 / -1
-              marking
-            </div>
-
-            {years.length === 0 ? (
-              <div className="surface-card rounded-xl p-6 text-center text-xs text-[var(--text-secondary)]">
-                No year-wise PYQs added yet
-              </div>
-            ) : (
-              <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
-                {years.map((y) => (
-                  <Link
-                    key={y.year}
-                    to={`/test/full_pyq/${y.year}`}
-                    className="interactive-control flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--bg-elevated)]/60"
-                  >
-                    <div>
-                      <h3 className="text-sm font-medium text-[var(--text-primary)]">
-                        NEET-UG {y.year} PYQ Paper
-                      </h3>
-                      <p className="mt-0.5 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
-                        {y.count} / 180 questions · 180 min
-                      </p>
-                    </div>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                      strokeWidth={1.5}
-                    />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <label className="surface-card flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3">
-              <div>
-                <p className="text-xs font-medium text-[var(--text-primary)]">
-                  Instant Solution Practice Toggle
-                </p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Show explanation immediately on option selection during chapter drills
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={instantSolution}
-                onChange={(e) => setInstantSolution(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-primary)]"
-              />
-            </label>
-
-            {chapters.length === 0 ? (
-              <div className="surface-card rounded-xl p-6 text-center text-xs text-[var(--text-secondary)]">
-                No chapters with PYQs yet
-              </div>
-            ) : (
-              <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
-                {chapters.map((ch) => {
-                  const meta = SUBJECT_META[ch.subject];
-                  return (
-                    <Link
-                      key={ch.id}
-                      to={`/test/chapter_drill/${ch.id}${instantSolution ? '?instant=1' : ''}`}
-                      className="interactive-control flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[var(--bg-elevated)]/60"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ backgroundColor: meta.dotColor }}
-                          />
-                          <span className="font-mono">{meta.code}</span>
-                          <span>·</span>
-                          <span>{meta.label}</span>
-                        </div>
-                        <h3 className="truncate text-sm font-medium text-[var(--text-primary)]">
-                          {ch.title}
-                        </h3>
-                        <p className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
-                          {ch.question_count} PYQs · {ch.question_count} min
-                        </p>
-                      </div>
-                      <ChevronRight
-                        className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                        strokeWidth={1.5}
-                      />
-                    </Link>
-                  );
-                })}
-              </div>
+        {!kind && !!bookmarks.length && (
+          <div className="study-tools">
+            <Link to="/test/chapter_drill/bookmarks?instant=1">Bookmarks</Link>
+            {bookmarks.some((b) => b.source === 'mistake') && (
+              <Link to="/test/chapter_drill/mistakes?instant=1">Mistakes</Link>
             )}
           </div>
         )}

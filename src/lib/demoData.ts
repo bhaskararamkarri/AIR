@@ -19,18 +19,8 @@ export const SEED_CHAPTER_ID = STARTER_CHAPTER_IDS.botBiotech;
 
 export const INITIAL_DEMO_STORE: DemoStore = {
   chapters: NCERT_CHAPTERS,
-  synopses: [
-    ...PHYSICS_SYNOPSES,
-    ...CHEMISTRY_SYNOPSES,
-    ...BOTANY_SYNOPSES,
-    ...ZOOLOGY_SYNOPSES,
-  ],
-  mindmaps: [
-    ...PHYSICS_MINDMAPS,
-    ...CHEMISTRY_MINDMAPS,
-    ...BOTANY_MINDMAPS,
-    ...ZOOLOGY_MINDMAPS,
-  ],
+  synopses: [...PHYSICS_SYNOPSES, ...CHEMISTRY_SYNOPSES, ...BOTANY_SYNOPSES, ...ZOOLOGY_SYNOPSES],
+  mindmaps: [...PHYSICS_MINDMAPS, ...CHEMISTRY_MINDMAPS, ...BOTANY_MINDMAPS, ...ZOOLOGY_MINDMAPS],
   questions: [
     ...PHYSICS_QUESTIONS,
     ...CHEMISTRY_QUESTIONS,
@@ -58,11 +48,7 @@ export function loadDemoStore(): DemoStore {
 }
 
 export function saveDemoStore(store: DemoStore): void {
-  try {
-    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage quota errors in restricted browsers
-  }
+  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
 }
 
 export function resetDemoStore(): DemoStore {

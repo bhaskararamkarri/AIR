@@ -95,6 +95,7 @@ export interface Question {
 }
 
 export interface TestAttemptResponse {
+  position?: number;
   selected_index: number | null;
   marked_for_review: boolean;
   visited: boolean;

@@ -24,7 +24,7 @@ interface QuestionBankManagerProps {
 
 export function QuestionBankManager({ chapters, onRefresh }: QuestionBankManagerProps) {
   const [subTab, setSubTab] = useState<'questions' | 'reports'>('questions');
-  const [chapterId, setChapterId] = useState<string>('');
+  const [chapterId, setChapterId] = useState<string>(chapters.length === 1 ? chapters[0].id : '');
   const [yearFilter, setYearFilter] = useState<string>('');
   const [search, setSearch] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -175,9 +175,7 @@ export function QuestionBankManager({ chapters, onRefresh }: QuestionBankManager
           {editing ? (
             <form onSubmit={handleSaveEdit} className="surface-card rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Edit Question
-                </h3>
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Edit Question</h3>
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
@@ -362,8 +360,8 @@ export function QuestionBankManager({ chapters, onRefresh }: QuestionBankManager
                     <div key={q.id} className="flex items-start justify-between gap-3 p-3.5">
                       <div className="min-w-0 space-y-1">
                         <p className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
-                          {q.subject.toUpperCase()} · {q.pyq_year ? `NEET ${q.pyq_year}` : 'Practice'} ·{' '}
-                          {q.difficulty}
+                          {q.subject.toUpperCase()} ·{' '}
+                          {q.pyq_year ? `NEET ${q.pyq_year}` : 'Practice'} · {q.difficulty}
                         </p>
                         <p className="line-clamp-2 text-xs text-[var(--text-primary)]">
                           {q.question_text}
@@ -410,13 +408,9 @@ export function QuestionBankManager({ chapters, onRefresh }: QuestionBankManager
                 <span className="font-mono font-medium text-[var(--text-primary)]">
                   {rep.reason} · QID {rep.question_id.slice(-6)}
                 </span>
-                <span className="font-mono text-[var(--text-muted)] uppercase">
-                  {rep.status}
-                </span>
+                <span className="font-mono text-[var(--text-muted)] uppercase">{rep.status}</span>
               </div>
-              {rep.details && (
-                <p className="text-xs text-[var(--text-secondary)]">{rep.details}</p>
-              )}
+              {rep.details && <p className="text-xs text-[var(--text-secondary)]">{rep.details}</p>}
               <div className="flex gap-2">
                 <button
                   type="button"

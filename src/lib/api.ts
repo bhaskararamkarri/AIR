@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
+import { QUESTIONS_PER_SUBJECT } from './catalogModel';
 import { toLocalDateKey } from './analytics';
 import type { ValidatedQuestionItem } from './pyqValidator';
 import type {
@@ -39,6 +40,8 @@ function getDemoModule() {
 
 export interface LastReadChapter {
   slug: string;
+  lesson?: string;
+  topic?: string;
   title: string;
   subject: Subject;
 }
@@ -54,9 +57,9 @@ export interface TestLoadOptions {
   userId?: string | null;
 }
 
-export function getLastReadChapter(): LastReadChapter | null {
+export function getLastReadChapter(userId?: string): LastReadChapter | null {
   try {
-    const raw = localStorage.getItem(LAST_CHAPTER_KEY);
+    const raw = localStorage.getItem(userId ? LAST_CHAPTER_KEY + userId : LAST_CHAPTER_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as LastReadChapter;
   } catch {
@@ -64,9 +67,12 @@ export function getLastReadChapter(): LastReadChapter | null {
   }
 }
 
-export function setLastReadChapter(chapter: LastReadChapter): void {
+export function setLastReadChapter(chapter: LastReadChapter, userId?: string): void {
   try {
-    localStorage.setItem(LAST_CHAPTER_KEY, JSON.stringify(chapter));
+    localStorage.setItem(
+      userId ? LAST_CHAPTER_KEY + userId : LAST_CHAPTER_KEY,
+      JSON.stringify(chapter),
+    );
   } catch {
     // ignore storage errors
   }
@@ -145,7 +151,7 @@ export async function getChapterWorkspaceData(slug: string): Promise<{
   if (!isSupabaseConfigured || !supabase) {
     const { loadDemoStore } = await getDemoModule();
     const store = loadDemoStore();
-    const chapter = store.chapters.find((c) => c.slug === slug) ?? null;
+    const chapter = store.chapters.find((c) => c.slug === slug && c.is_published) ?? null;
     if (!chapter) return { chapter: null, synopsis: null, mindmaps: [], questions: [] };
     return {
       chapter,
@@ -161,6 +167,7 @@ export async function getChapterWorkspaceData(slug: string): Promise<{
     .from('chapters')
     .select('*')
     .eq('slug', slug)
+    .eq('is_published', true)
     .maybeSingle();
 
   if (error) throw error;
@@ -257,10 +264,22 @@ export async function loadTestQuestions(
     const allForYear = await fetchQuestionsByYear(year);
     // Latest NEET-UG pattern: 180 compulsory MCQs ordered PHY (45), CHEM (45), BOT (45), ZOO (45)
     const byId = (a: Question, b: Question) => a.id.localeCompare(b.id);
-    const phy = allForYear.filter((q) => q.subject === 'physics').sort(byId).slice(0, 45);
-    const chem = allForYear.filter((q) => q.subject === 'chemistry').sort(byId).slice(0, 45);
-    const bot = allForYear.filter((q) => q.subject === 'botany').sort(byId).slice(0, 45);
-    const zoo = allForYear.filter((q) => q.subject === 'zoology').sort(byId).slice(0, 45);
+    const phy = allForYear
+      .filter((q) => q.subject === 'physics')
+      .sort(byId)
+      .slice(0, QUESTIONS_PER_SUBJECT);
+    const chem = allForYear
+      .filter((q) => q.subject === 'chemistry')
+      .sort(byId)
+      .slice(0, QUESTIONS_PER_SUBJECT);
+    const bot = allForYear
+      .filter((q) => q.subject === 'botany')
+      .sort(byId)
+      .slice(0, QUESTIONS_PER_SUBJECT);
+    const zoo = allForYear
+      .filter((q) => q.subject === 'zoology')
+      .sort(byId)
+      .slice(0, QUESTIONS_PER_SUBJECT);
     return {
       title: `NEET-UG ${year} Full PYQ Paper`,
       questions: [...phy, ...chem, ...bot, ...zoo],
@@ -275,10 +294,7 @@ export async function loadTestQuestions(
 
     const questions = await fetchQuestionsByIds(filteredIds);
     return {
-      title:
-        referenceId === 'mistakes'
-          ? 'Mistake Notebook Drill'
-          : 'Bookmarked Questions Drill',
+      title: referenceId === 'mistakes' ? 'Mistake Notebook Drill' : 'Bookmarked Questions Drill',
       questions,
     };
   }
@@ -306,13 +322,15 @@ async function fetchQuestionsByYear(year: number): Promise<Question[]> {
   if (!isSupabaseConfigured || !supabase) {
     const { loadDemoStore } = await getDemoModule();
     const store = loadDemoStore();
+    const published = new Set(store.chapters.filter((ch) => ch.is_published).map((ch) => ch.id));
     return store.questions
-      .filter((q) => q.pyq_year === year)
+      .filter((q) => q.pyq_year === year && published.has(q.chapter_id))
       .sort((a, b) => a.id.localeCompare(b.id));
   }
   const { data, error } = await supabase
     .from('questions')
-    .select('*')
+    .select('*, chapters!inner(is_published)')
+    .eq('chapters.is_published', true)
     .eq('pyq_year', year)
     .order('id', { ascending: true });
   if (error) throw error;
@@ -324,11 +342,18 @@ async function fetchQuestionsByIds(ids: string[]): Promise<Question[]> {
   if (!isSupabaseConfigured || !supabase) {
     const { loadDemoStore } = await getDemoModule();
     const store = loadDemoStore();
-    const map = new Map(store.questions.map((q) => [q.id, q]));
+    const published = new Set(store.chapters.filter((ch) => ch.is_published).map((ch) => ch.id));
+    const map = new Map(
+      store.questions.filter((q) => published.has(q.chapter_id)).map((q) => [q.id, q]),
+    );
     return ids.map((id) => map.get(id)).filter((q): q is Question => Boolean(q));
   }
 
-  const { data, error } = await supabase.from('questions').select('*').in('id', ids);
+  const { data, error } = await supabase
+    .from('questions')
+    .select('*, chapters!inner(is_published)')
+    .eq('chapters.is_published', true)
+    .in('id', ids);
   if (error) throw error;
   const rows = (data as Question[]) ?? [];
   const map = new Map(rows.map((q) => [q.id, q]));
@@ -342,7 +367,7 @@ async function fetchQuestionsByChapter(
     const { loadDemoStore } = await getDemoModule();
     const store = loadDemoStore();
     const ch = store.chapters.find(
-      (c) => c.id === chapterIdOrSlug || c.slug === chapterIdOrSlug,
+      (c) => c.is_published && (c.id === chapterIdOrSlug || c.slug === chapterIdOrSlug),
     );
     if (!ch) return { chapterTitle: null, questions: [] };
     return {
@@ -360,6 +385,7 @@ async function fetchQuestionsByChapter(
     .from('chapters')
     .select('id, title')
     .eq(isUuid ? 'id' : 'slug', chapterIdOrSlug)
+    .eq('is_published', true)
     .maybeSingle();
 
   if (chErr) throw chErr;
@@ -440,10 +466,7 @@ export async function saveTestAttempt(params: {
   return { ...(data as TestAttempt), syncedToCloud: true };
 }
 
-export async function listTestAttempts(
-  userId: string | null,
-  limit = 50,
-): Promise<TestAttempt[]> {
+export async function listTestAttempts(userId: string | null, limit = 50): Promise<TestAttempt[]> {
   if (!isSupabaseConfigured || !supabase || !userId) {
     return loadGuestAttempts();
   }
@@ -543,17 +566,15 @@ export async function setChapterProgress(
     return;
   }
 
-  const { error } = await supabase
-    .from('chapter_progress')
-    .upsert(
-      {
-        user_id: userId,
-        chapter_id: chapterId,
-        status,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id,chapter_id' },
-    );
+  const { error } = await supabase.from('chapter_progress').upsert(
+    {
+      user_id: userId,
+      chapter_id: chapterId,
+      status,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id,chapter_id' },
+  );
   if (error) throw error;
 }
 
@@ -576,9 +597,7 @@ function saveGuestBookmarks(items: QuestionBookmark[]): void {
   }
 }
 
-export async function listQuestionBookmarks(
-  userId: string | null,
-): Promise<QuestionBookmark[]> {
+export async function listQuestionBookmarks(userId: string | null): Promise<QuestionBookmark[]> {
   if (!isSupabaseConfigured || !supabase || !userId) {
     return loadGuestBookmarks();
   }
@@ -747,10 +766,7 @@ export async function updateQuestionReportStatus(
     return;
   }
 
-  const { error } = await supabase
-    .from('question_reports')
-    .update({ status })
-    .eq('id', reportId);
+  const { error } = await supabase.from('question_reports').update({ status }).eq('id', reportId);
   if (error) throw error;
 }
 
@@ -823,9 +839,7 @@ export async function recordDailyStudyActivity(
   return listStudyActivityDates(userId);
 }
 
-export async function listQuestionsMapByIds(
-  questionIds: string[],
-): Promise<Map<string, Question>> {
+export async function listQuestionsMapByIds(questionIds: string[]): Promise<Map<string, Question>> {
   const uniqueIds = Array.from(new Set(questionIds)).filter(Boolean);
   const map = new Map<string, Question>();
   if (uniqueIds.length === 0) return map;
@@ -855,6 +869,27 @@ export async function listQuestionsMapByIds(
 // ============================================================================
 // ADMIN CRUD OPERATIONS
 // ============================================================================
+
+async function indexUnpublishedNotes(chapterId: string, slug?: string) {
+  if (!supabase) return;
+  const { data: syn, error } = await supabase
+    .from('synopses')
+    .select('id,markdown_content,updated_at,chapters!inner(slug)')
+    .eq('chapter_id', chapterId)
+    .is('outline', null)
+    .maybeSingle();
+  if (error) throw error;
+  if (!syn) return;
+  const parent = Array.isArray(syn.chapters) ? syn.chapters[0] : syn.chapters;
+  const { readLessons, summarize } = await import('./outline');
+  const update = await supabase
+    .from('synopses')
+    .update({ outline: summarize(readLessons(syn.markdown_content, slug ?? parent.slug)) })
+    .eq('id', syn.id)
+    .is('outline', null)
+    .eq('updated_at', syn.updated_at);
+  if (update.error) throw update.error;
+}
 
 export async function upsertChapter(input: {
   id?: string;
@@ -892,6 +927,7 @@ export async function upsertChapter(input: {
   }
 
   if (input.id) {
+    if (input.is_published) await indexUnpublishedNotes(input.id, input.slug);
     const { data, error } = await supabase
       .from('chapters')
       .update({
@@ -936,6 +972,7 @@ export async function toggleChapterPublish(chapterId: string, isPublished: boole
     }
     return;
   }
+  if (isPublished) await indexUnpublishedNotes(chapterId);
   const { error } = await supabase
     .from('chapters')
     .update({ is_published: isPublished })
@@ -948,6 +985,7 @@ export async function upsertSynopsis(input: {
   markdown_content: string;
   trap_lines: string[];
   revision_capsule: string[];
+  chapterSlug?: string;
   publishChapter?: boolean;
 }): Promise<Synopsis> {
   if (!isSupabaseConfigured || !supabase) {
@@ -974,12 +1012,14 @@ export async function upsertSynopsis(input: {
     return record;
   }
 
+  const { readLessons, summarize } = await import('./outline');
   const { data, error } = await supabase
     .from('synopses')
     .upsert(
       {
         chapter_id: input.chapter_id,
         markdown_content: input.markdown_content,
+        outline: summarize(readLessons(input.markdown_content, input.chapterSlug)),
         trap_lines: input.trap_lines,
         revision_capsule: input.revision_capsule,
       },
@@ -990,10 +1030,11 @@ export async function upsertSynopsis(input: {
   if (error) throw error;
 
   if (input.publishChapter) {
-    await supabase
+    const publish = await supabase
       .from('chapters')
       .update({ is_published: true })
       .eq('id', input.chapter_id);
+    if (publish.error) throw publish.error;
   }
   return data as Synopsis;
 }
@@ -1138,9 +1179,7 @@ export async function listQuestionsForAdmin(filters?: {
     return store.questions
       .filter((q) => (filters?.chapterId ? q.chapter_id === filters.chapterId : true))
       .filter((q) => (filters?.year ? q.pyq_year === filters.year : true))
-      .filter((q) =>
-        searchTerm ? q.question_text.toLowerCase().includes(searchTerm) : true,
-      )
+      .filter((q) => (searchTerm ? q.question_text.toLowerCase().includes(searchTerm) : true))
       .slice(0, limit);
   }
 

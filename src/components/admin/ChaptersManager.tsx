@@ -14,15 +14,15 @@ interface ChaptersManagerProps {
 }
 
 export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
-  const [editingId, setEditingId] = useState<string | undefined>(undefined);
-  const [subject, setSubject] = useState<Subject>('botany');
-  const [classLevel, setClassLevel] = useState<ClassLevel>(12);
-  const [chapterNumber, setChapterNumber] = useState<number>(1);
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-  const [isPublished, setIsPublished] = useState(true);
-  const [filterSubject, setFilterSubject] = useState<Subject | 'all'>('all');
+  const [editingId, setEditingId] = useState<string | undefined>(chapters[0]?.id);
+  const [subject, setSubject] = useState<Subject>(chapters[0]?.subject ?? 'botany');
+  const [classLevel, setClassLevel] = useState<ClassLevel>(chapters[0]?.class_level ?? 11);
+  const [chapterNumber, setChapterNumber] = useState<number>(chapters[0]?.chapter_number ?? 1);
+  const [title, setTitle] = useState(chapters[0]?.title ?? '');
+  const [slug, setSlug] = useState(chapters[0]?.slug ?? '');
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(!!chapters[0]);
+  const [isPublished, setIsPublished] = useState(chapters[0]?.is_published ?? false);
+
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +66,12 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
     setError(null);
     setMessage(null);
     try {
+      if (
+        chapters[0]?.is_published &&
+        !isPublished &&
+        !window.confirm('Unpublish ' + chapters[0].title + '?')
+      )
+        return;
       await upsertChapter({
         id: editingId,
         subject,
@@ -76,7 +82,7 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
         is_published: isPublished,
       });
       setMessage(editingId ? 'Chapter updated' : 'Chapter created');
-      resetForm();
+      if (!editingId) resetForm();
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save chapter');
@@ -86,16 +92,17 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
   };
 
   const handleTogglePublish = async (ch: ChapterWithCounts) => {
+    if (ch.is_published && !window.confirm('Unpublish ' + ch.title + '?')) return;
     try {
       await toggleChapterPublish(ch.id, !ch.is_published);
+      if (ch.id === editingId) setIsPublished(!ch.is_published);
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update publish status');
     }
   };
 
-  const visibleChapters =
-    filterSubject === 'all' ? chapters : chapters.filter((c) => c.subject === filterSubject);
+  const visibleChapters = chapters;
 
   return (
     <div className="space-y-5">
@@ -108,10 +115,10 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
           {editingId && (
             <button
               type="button"
-              onClick={resetForm}
+              onClick={() => chapters[0] && handleEdit(chapters[0])}
               className="text-xs font-medium text-[var(--text-secondary)] underline"
             >
-              Cancel edit
+              Revert edits
             </button>
           )}
         </div>
@@ -214,23 +221,6 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
       </form>
 
       <div className="space-y-3">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {(['all', 'physics', 'chemistry', 'botany', 'zoology'] as const).map((sub) => (
-            <button
-              key={sub}
-              type="button"
-              onClick={() => setFilterSubject(sub)}
-              className={`interactive-control min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-medium capitalize ${
-                filterSubject === sub
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
-              }`}
-            >
-              {sub}
-            </button>
-          ))}
-        </div>
-
         <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
           {visibleChapters.map((ch) => {
             const meta = SUBJECT_META[ch.subject];
@@ -254,9 +244,7 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
                     <span>·</span>
                     <span
                       className={
-                        ch.is_published
-                          ? 'text-[var(--semantic-pos)]'
-                          : 'text-[var(--text-muted)]'
+                        ch.is_published ? 'text-[var(--semantic-pos)]' : 'text-[var(--text-muted)]'
                       }
                     >
                       {ch.is_published ? 'Published' : 'Draft'}
@@ -295,10 +283,7 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
                       </>
                     ) : (
                       <>
-                        <Eye
-                          className="h-4 w-4 text-[var(--accent-primary)]"
-                          strokeWidth={1.5}
-                        />
+                        <Eye className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
                         <span>Publish</span>
                       </>
                     )}

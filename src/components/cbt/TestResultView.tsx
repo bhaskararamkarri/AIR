@@ -7,11 +7,13 @@ import {
   type Question,
   type QuestionReportReason,
   type TestResponseMap,
+  type TestAttempt,
 } from '../../types/database';
 import { MarkdownMath } from '../shared/MarkdownMath';
 import { QuestionReportDialog } from './QuestionReportDialog';
 
 interface TestResultViewProps {
+  savedScore?: Pick<TestAttempt, 'score' | 'max_score' | 'accuracy'>;
   title: string;
   questions: Question[];
   responses: TestResponseMap;
@@ -34,6 +36,7 @@ const OPTION_LABELS = ['A', 'B', 'C', 'D'] as const;
 
 export function TestResultView({
   title,
+  savedScore,
   questions,
   responses,
   timeTakenSec,
@@ -49,7 +52,15 @@ export function TestResultView({
   const [filter, setFilter] = useState<'wrong_unattempted' | 'all'>('wrong_unattempted');
   const [reportingQuestionId, setReportingQuestionId] = useState<string | null>(null);
 
-  const summary = scoreTestAttempt(questions, responses);
+  const calculated = scoreTestAttempt(questions, responses);
+  const summary = savedScore
+    ? {
+        ...calculated,
+        score: savedScore.score,
+        maxScore: savedScore.max_score,
+        accuracy: savedScore.accuracy,
+      }
+    : calculated;
   const reviewList = filterReviewQuestions(questions, responses, filter);
 
   return (

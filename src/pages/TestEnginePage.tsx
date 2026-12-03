@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { m } from 'motion/react';
-import {
-  Bookmark,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Eraser,
-  Grid3X3,
-  X,
-} from 'lucide-react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Bookmark, ChevronLeft, ChevronRight, Clock, Eraser, Grid3X3, X } from 'lucide-react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PaletteDrawer, PalettePanel } from '../components/cbt/PaletteDrawer';
 import { QuestionCard } from '../components/cbt/QuestionCard';
 import { TestResultView } from '../components/cbt/TestResultView';
@@ -43,7 +35,20 @@ const FULL_PYQ_SECTIONS: { id: Subject; label: string }[] = [
 ];
 
 export function TestEnginePage() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading)
+    return (
+      <MobileShell title="Exams" hideBottomNav>
+        <p role="status">Opening session…</p>
+      </MobileShell>
+    );
+  return <TestSession key={(user?.id ?? 'guest') + location.pathname + location.search} />;
+}
+
+function TestSession() {
   const { mode: rawMode, id: referenceId = '' } = useParams<{ mode: string; id: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
 
@@ -75,7 +80,8 @@ export function TestEnginePage() {
   const totalDurationRef = useRef<number>(0);
 
   const filterKey = `${difficultyFilter ?? 'all'}_${yearFilter ?? 'all'}`;
-  const sessionKey = `neet_cbt_state_${mode}_${referenceId}_${filterKey}`;
+  const sessionKey =
+    `neet_cbt_state_${mode}_${referenceId}_${filterKey}` + (user?.id ? `_${user.id}` : '');
 
   const initSession = useCallback(
     (loadedQuestions: Question[]) => {
@@ -139,6 +145,14 @@ export function TestEnginePage() {
         }),
         listQuestionBookmarks(user?.id ?? null).catch(() => []),
       ]);
+      if (
+        mode === 'full_pyq' &&
+        res.questions.length < 180 &&
+        !sessionStorage.getItem(sessionKey)
+      ) {
+        navigate('/tests?kind=papers&year=' + encodeURIComponent(referenceId), { replace: true });
+        return;
+      }
       setTitle(res.title);
       setQuestions(res.questions);
       setBookmarkedIds(new Set(bookmarks.map((b) => b.question_id)));
@@ -148,7 +162,16 @@ export function TestEnginePage() {
     } finally {
       setLoading(false);
     }
-  }, [mode, referenceId, difficultyFilter, yearFilter, user?.id, initSession]);
+  }, [
+    mode,
+    referenceId,
+    difficultyFilter,
+    yearFilter,
+    user?.id,
+    initSession,
+    navigate,
+    sessionKey,
+  ]);
 
   useEffect(() => {
     loadTest();
@@ -177,10 +200,7 @@ export function TestEnginePage() {
     setPaletteOpen(false);
     const elapsed = Math.max(
       1,
-      Math.min(
-        totalDurationRef.current,
-        Math.floor((Date.now() - startedAtRef.current) / 1000),
-      ),
+      Math.min(totalDurationRef.current, Math.floor((Date.now() - startedAtRef.current) / 1000)),
     );
     setTimeTakenSec(elapsed);
     setSubmitted(true);
@@ -216,7 +236,19 @@ export function TestEnginePage() {
       maxScore,
       accuracy,
       timeTakenSec: elapsed,
-      responses,
+      responses: Object.fromEntries(
+        questions.map((q, position) => [
+          q.id,
+          {
+            ...(responses[q.id] ?? {
+              selected_index: null,
+              visited: false,
+              marked_for_review: false,
+            }),
+            position,
+          },
+        ]),
+      ) as TestResponseMap,
       wrongQuestionIds,
     });
 
@@ -485,7 +517,9 @@ export function TestEnginePage() {
                   disabled={targetIdx === undefined}
                   onClick={() => targetIdx !== undefined && goToIndex(targetIdx)}
                   className={`interactive-control relative min-h-[36px] rounded-lg text-xs font-medium disabled:opacity-35 ${
-                    active ? 'text-[var(--cta-fg)]' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                    active
+                      ? 'text-[var(--cta-fg)]'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                   }`}
                 >
                   {active && (
@@ -570,9 +604,7 @@ export function TestEnginePage() {
         {/* Pinned Desktop Live OMR Question Palette */}
         <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)] surface-card rounded-2xl p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-medium text-[var(--text-secondary)]">
-              Question palette
-            </h2>
+            <h2 className="text-xs font-medium text-[var(--text-secondary)]">Question palette</h2>
             <span className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
               {totalAnswered}/{questions.length}
             </span>

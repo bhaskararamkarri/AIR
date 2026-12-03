@@ -57,105 +57,65 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it('renders AIR Landing Hero in Daylight mode, enters Study Desk, and toggles Obsidian Dark', async () => {
-    window.history.pushState({}, '', '/');
-    render(<App />);
-
-    // Default theme is Daylight Paper
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-
-    expect(
-      await screen.findByText(/79 NCERT chapters and 7 full NEET-UG papers/i),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/79\/79 chapters · 1265 PYQs/i)).toBeInTheDocument();
-    expect(screen.getByText('Physics')).toBeInTheDocument();
-    expect(screen.getByText('Chemistry')).toBeInTheDocument();
-    expect(screen.getByText('Botany')).toBeInTheDocument();
-    expect(screen.getByText('Zoology')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Enter Study Desk/i }));
-    expect(
-      await screen.findByText('Biotechnology: Principles and Processes'),
-    ).toBeInTheDocument();
-
-    const darkButtons = screen.getAllByRole('button', { name: /Switch to dark mode/i });
-    fireEvent.click(darkButtons[0]);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  it('opens a chapter from Home in two taps and preserves the theme control', async () => {
+    renderWithProviders('/');
+    const directory = screen.getByRole('navigation', { name: 'Subjects' });
+    expect(within(directory).getAllByRole('link')).toHaveLength(4);
+    fireEvent.click(within(directory).getByRole('link', { name: 'Physics' }));
+    fireEvent.click(await screen.findByRole('link', { name: /Units and Measurements/ }));
+    expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeVisible();
+    fireEvent.click(screen.getAllByRole('button', { name: /Switch to dark mode/ })[0]);
+    expect(document.documentElement).toHaveClass('dark');
   });
 
-  it('opens global Spotlight search modal via Search button and jumps to chapter', async () => {
+  it('opens global search and distinguishes chapters with the same title', async () => {
     window.history.pushState({}, '', '/subjects/all');
     render(<App />);
-
-    expect(await screen.findByText(/All Subjects \(79\)/i)).toBeInTheDocument();
-
-    const searchBtn = screen.getAllByRole('button', { name: /Open Spotlight Search|Search chapters/i })[0];
-    fireEvent.click(searchBtn);
-
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /Open Spotlight Search|Search chapters/i }))[0],
+    );
     const dialog = await screen.findByRole('dialog');
-    const spotlightInput = within(dialog).getByPlaceholderText(
-      /Search chapters, subjects, or PYQ papers/i,
-    );
-    fireEvent.change(spotlightInput, { target: { value: 'Thermodynamics' } });
-    expect((await within(dialog).findAllByText('Thermodynamics')).length).toBe(2);
-  });
-
-  it('supports cross-subject All search, Class filter, and Ready Only filter', async () => {
-    localStorage.setItem('air_desk_entered_v1', '1');
-    window.history.pushState({}, '', '/subjects/all');
-    render(<App />);
-
-    expect(await screen.findByText(/All Subjects \(79\)/i)).toBeInTheDocument();
-
-    const globalSearch = screen.getByPlaceholderText(/Search all 79 NCERT chapters/i);
-    fireEvent.change(globalSearch, { target: { value: 'Thermodynamics' } });
-    expect(screen.getAllByText(/Thermodynamics/i).length).toBeGreaterThanOrEqual(2);
-
-    fireEvent.click(screen.getByRole('tab', { name: 'PHY' }));
-    const phySearch = await screen.findByPlaceholderText(/Search Physics chapters/i);
-    fireEvent.change(phySearch, { target: { value: '' } });
-    expect(await screen.findByText('Units and Measurements')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Ready Only \(28\)/i }));
-    expect(screen.getByText('Electrostatic Potential and Capacitance')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /^Class 12$/i }));
-    expect(screen.getByText('Electrostatic Potential and Capacitance')).toBeInTheDocument();
-    expect(screen.queryByText('Motion in a Straight Line')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'ZOO' }));
-    expect(await screen.findByText('Human Reproduction')).toBeInTheDocument();
-
-    const searchInput = screen.getByPlaceholderText(/Search Zoology chapters/i);
-    fireEvent.change(searchInput, { target: { value: 'nonexistent' } });
-    expect(screen.getByText(/No matching chapters found/i)).toBeInTheDocument();
-  });
-
-  it('switches Synopsis, Interactive Capsule Deck/All, Mindmaps, Mastery, and PYQs in ChapterWorkspacePage', async () => {
-    renderWithProviders('/chapter/biotechnology-principles-and-processes');
-
-    expect(await screen.findByText(/2-Minute Revision Capsule/i)).toBeInTheDocument();
-    expect(screen.getByText(/Top 10 NCERT Trap Lines/i)).toBeInTheDocument();
-
-    // Step capsule flashcard deck forward & toggle to All Grid
-    expect(screen.getByText(/^1\/\d+$/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Next capsule fact/i }));
-    expect(screen.getByText(/^2\/\d+$/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^All$/i }));
-
-    fireEvent.click(screen.getByRole('button', { name: /Mastered/i }));
-    expect(screen.getByRole('button', { name: /Mastered/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-
-    fireEvent.click(screen.getByRole('tab', { name: /Mindmaps \(1\)/i }));
-    expect(await screen.findByTestId('mermaid-mock')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: /PYQs \(19\)/i }));
+    fireEvent.change(within(dialog).getByPlaceholderText('Search chapters, topics or papers'), {
+      target: { value: 'Thermodynamics' },
+    });
     expect(
-      await screen.findByRole('button', { name: /Start Chapter PYQ Drill \(19 Qs\)/i }),
-    ).toBeInTheDocument();
+      (await within(dialog).findAllByText('Thermodynamics', { selector: 'strong' })).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(within(dialog).getByText('Chapter · Physics / Class 11')).toBeVisible();
+    expect(within(dialog).getByText('Chapter · Chemistry / Class 11')).toBeVisible();
+  });
+
+  it('opens the exact topic from global search and switches class within a subject', async () => {
+    const view = renderWithProviders('/subjects/all?q=rounding+add');
+    fireEvent.click(
+      await screen.findByRole('link', { name: /Rounding in addition and subtraction/i }),
+    );
+    await waitFor(() => expect(document.activeElement?.id).toBe('rounding-add-sub'));
+    view.unmount();
+    renderWithProviders('/subjects/physics');
+    fireEvent.click(await screen.findByRole('link', { name: /Class 12/ }));
+    expect(screen.getByText(/Semiconductor Electronics/)).toBeVisible();
+    expect(screen.queryByText('Motion in a Straight Line')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nonexistent' } });
+    expect(screen.getByText(/No matches for/)).toBeVisible();
+  });
+
+  it('keeps revision cards, maps, progress and practice accessible from chapter contents', async () => {
+    renderWithProviders('/chapter/biotechnology-principles-and-processes');
+    fireEvent.click(await screen.findByRole('link', { name: 'Revision' }));
+    fireEvent.click(screen.getByText('Revision cards and common mistakes'));
+    expect(await screen.findByText(/2-Minute Revision Capsule/i)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Next capsule fact/i }));
+    expect(screen.getByText(/^2\/\d+$/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByText(/Mind maps \(1\)/));
+    expect(await screen.findByTestId('mermaid-mock')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Chapter progress'), { target: { value: 'mastered' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Practice' }));
+    expect(await screen.findByRole('link', { name: 'Start practice' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('instant=1'),
+    );
   });
 
   it('requires submit confirmation in TestEnginePage and allows reviewing attempt from ProfilePage', async () => {
@@ -198,8 +158,9 @@ describe('AIR Portal End-to-End Integration Flows', () => {
 
   it('tracks completed chapters and displays chapter attempt count in SubjectBrowserPage', async () => {
     const chView = renderWithProviders('/chapter/biotechnology-principles-and-processes');
-    expect(await screen.findByText(/2-Minute Revision Capsule/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Mastered/i }));
+    fireEvent.change(await screen.findByLabelText('Chapter progress'), {
+      target: { value: 'mastered' },
+    });
     chView.unmount();
 
     const testView = renderWithProviders(
@@ -212,9 +173,9 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(await screen.findByText(/Test Summary/i)).toBeInTheDocument();
     testView.unmount();
 
-    const subView = renderWithProviders('/subjects/botany');
+    const subView = renderWithProviders('/subjects/botany?class=12');
     expect(await screen.findByText('Biotechnology: Principles and Processes')).toBeInTheDocument();
-    expect(await screen.findByText('1 attempt')).toBeInTheDocument();
+    expect(await screen.findByText('mastered')).toBeInTheDocument();
     subView.unmount();
 
     renderWithProviders('/profile');
@@ -236,6 +197,7 @@ describe('AIR Portal End-to-End Integration Flows', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Enable Demo Admin Role/i }));
 
+    fireEvent.click(await screen.findByRole('button', { name: /Units and Measurements/ }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Chapters' })).toBeInTheDocument();
     });
@@ -255,9 +217,14 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(screen.getByText(/Reported Issues/i)).toBeInTheDocument();
   });
 
-  it('lists NEET-UG 2025 full PYQ paper (180/180) in TestsHubPage', async () => {
+  it('separates full and partial papers and passes the partial year to practice', async () => {
     renderWithProviders('/tests');
-    expect(await screen.findByText('NEET-UG 2025 PYQ Paper')).toBeInTheDocument();
-    expect(screen.getAllByText(/180 \/ 180 questions · 180 min/i).length).toBeGreaterThanOrEqual(7);
+    fireEvent.click(await screen.findByRole('link', { name: /Previous-year papers/ }));
+    expect(await screen.findByRole('heading', { name: 'Partial papers' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /NEET 2025/ })).toHaveTextContent('180 questions');
+    fireEvent.click(screen.getByRole('link', { name: /NEET 2018/ }));
+    expect(screen.queryByText('Start timed paper')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Practise available questions' }));
+    expect(await screen.findByText('Questions from NEET 2018')).toBeVisible();
   });
 });

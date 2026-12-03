@@ -20,12 +20,15 @@ export function SynopsisViewer({ synopsis }: SynopsisViewerProps) {
   const [capsuleMode, setCapsuleMode] = useState<'deck' | 'grid'>('deck');
   const [cardIndex, setCardIndex] = useState(0);
 
-  if (!synopsis || (!synopsis.markdown_content && synopsis.trap_lines.length === 0)) {
+  if (
+    !synopsis ||
+    (!synopsis.markdown_content &&
+      synopsis.trap_lines.length === 0 &&
+      synopsis.revision_capsule.length === 0)
+  ) {
     return (
       <div className="surface-card rounded-xl p-6 text-center">
-        <p className="text-sm font-medium text-[var(--text-primary)]">
-          Synopsis not published yet
-        </p>
+        <p className="text-sm font-medium text-[var(--text-primary)]">Synopsis not published yet</p>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
           Add Markdown and KaTeX notes for this chapter from the Admin Dashboard
         </p>

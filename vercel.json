@@ -1,0 +1,32 @@
+{
+  "rewrites": [
+    {
+      "source": "/subjects",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/subjects/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chapter/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/test/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tests",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    }
+  ]
+}

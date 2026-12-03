@@ -2,16 +2,16 @@ import { BookOpen, ClipboardCheck, Home, User } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 
 export const PRIMARY_NAV_ITEMS = [
-  { to: '/', label: 'Desk', icon: Home, match: (p: string) => p === '/' },
+  { to: '/', label: 'Home', icon: Home, match: (p: string) => p === '/' },
   {
     to: '/subjects/all',
-    label: 'Subjects',
+    label: 'Study',
     icon: BookOpen,
     match: (p: string) => p.startsWith('/subjects') || p.startsWith('/chapter'),
   },
   {
     to: '/tests',
-    label: 'Tests',
+    label: 'Exams',
     icon: ClipboardCheck,
     match: (p: string) => p.startsWith('/tests') || p.startsWith('/test/'),
   },

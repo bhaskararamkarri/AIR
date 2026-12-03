@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { pinOutline, readLessons } from '../../lib/outline';
+import { LessonReader } from '../portal/LessonReader';
 import { Check, Save, Smartphone } from 'lucide-react';
 import { getSynopsisForChapter, upsertSynopsis } from '../../lib/api';
 import type { ChapterWithCounts } from '../../types/database';
@@ -30,10 +32,14 @@ function parseLinesOrJsonArray(raw: string): string[] {
 
 export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps) {
   const [selectedChapterId, setSelectedChapterId] = useState<string>(chapters[0]?.id ?? '');
+  const chapterSlug = chapters.find((ch) => ch.id === selectedChapterId)?.slug ?? '';
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState('');
   const [trapInput, setTrapInput] = useState('');
   const [capsuleInput, setCapsuleInput] = useState('');
   const [showMobilePreview, setShowMobilePreview] = useState(false);
+  const [loadedId, setLoadedId] = useState('');
+  const [loadVersion, setLoadVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,28 +53,36 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
   useEffect(() => {
     if (!selectedChapterId) return;
     let active = true;
-    getSynopsisForChapter(selectedChapterId).then((syn) => {
-      if (!active) return;
-      if (syn) {
-        setMarkdown(syn.markdown_content);
-        setTrapInput(syn.trap_lines.join('\n'));
-        setCapsuleInput(syn.revision_capsule.join('\n'));
-      } else {
-        setMarkdown('');
-        setTrapInput('');
-        setCapsuleInput('');
-      }
-    });
+    setLoadedId('');
+    setError(null);
+    getSynopsisForChapter(selectedChapterId)
+      .then((syn) => {
+        if (!active) return;
+        setLoadedId(selectedChapterId);
+        if (syn) {
+          setMarkdown(pinOutline(syn.markdown_content, chapterSlug));
+          setTrapInput(syn.trap_lines.join('\n'));
+          setCapsuleInput(syn.revision_capsule.join('\n'));
+        } else {
+          setMarkdown('');
+          setTrapInput('');
+          setCapsuleInput('');
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Could not load notes.');
+      });
     return () => {
       active = false;
     };
-  }, [selectedChapterId]);
+  }, [selectedChapterId, chapterSlug, loadVersion]);
 
+  const outline = readLessons(markdown, chapterSlug);
   const parsedTraps = parseLinesOrJsonArray(trapInput);
   const parsedCapsule = parseLinesOrJsonArray(capsuleInput);
 
   const handleSave = async (publishChapter: boolean) => {
-    if (!selectedChapterId) {
+    if (!selectedChapterId || loadedId !== selectedChapterId) {
       setError('Select a chapter first');
       return;
     }
@@ -78,7 +92,8 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
     try {
       await upsertSynopsis({
         chapter_id: selectedChapterId,
-        markdown_content: markdown,
+        chapterSlug,
+        markdown_content: pinOutline(markdown, chapterSlug),
         trap_lines: parsedTraps,
         revision_capsule: parsedCapsule,
         publishChapter,
@@ -123,11 +138,25 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
             showMobilePreview ? 'hidden lg:block' : 'block'
           }`}
         >
+          <details className="study-disclosure">
+            <summary>Lesson and topic links</summary>
+            <p>
+              Use a level-two heading for each lesson and a level-three heading for a topic. Move a
+              section with its contents to reorder it. Keep its anchor when editing the title. Text
+              after the vertical bar is its navigation label.
+            </p>
+            <code>{'## Measurement <!-- lesson:measurement | Measurement -->'}</code>
+            <p>
+              Existing anchors are inserted in the editor automatically. New sections receive
+              anchors when saved.
+            </p>
+          </details>
           <label className="block space-y-1 text-xs font-medium">
             <span className="text-[var(--text-secondary)]">
               Markdown and KaTeX notes ($...$ equations and GFM tables)
             </span>
             <textarea
+              disabled={loadedId !== selectedChapterId || saving}
               rows={10}
               value={markdown}
               onChange={(e) => setMarkdown(e.target.value)}
@@ -141,6 +170,7 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
               NCERT trap lines (JSON array or 1 line per trap)
             </span>
             <textarea
+              disabled={loadedId !== selectedChapterId || saving}
               rows={4}
               value={trapInput}
               onChange={(e) => setTrapInput(e.target.value)}
@@ -154,6 +184,7 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
               2-minute revision capsule (JSON array or 1 line per item)
             </span>
             <textarea
+              disabled={loadedId !== selectedChapterId || saving}
               rows={4}
               value={capsuleInput}
               onChange={(e) => setCapsuleInput(e.target.value)}
@@ -167,6 +198,9 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
               {error}
             </p>
           )}
+          {error && loadedId !== selectedChapterId && (
+            <button onClick={() => setLoadVersion((n) => n + 1)}>Retry loading notes</button>
+          )}
           {status && (
             <p className="flex items-center gap-2 rounded-lg border border-[var(--semantic-pos)]/40 bg-[var(--semantic-pos-soft)] p-2.5 text-xs text-[var(--semantic-pos)]">
               <Check className="h-4 w-4 shrink-0" strokeWidth={1.5} />
@@ -177,7 +211,7 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || loadedId !== selectedChapterId}
               onClick={() => handleSave(false)}
               className="interactive-control flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
             >
@@ -186,7 +220,7 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || loadedId !== selectedChapterId}
               onClick={() => handleSave(true)}
               className="interactive-control flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--cta-bg)] px-3 text-xs font-medium text-[var(--cta-fg)]"
             >
@@ -206,6 +240,23 @@ export function SynopsisUploader({ chapters, onRefresh }: SynopsisUploaderProps)
             <span>Mobile preview (375px)</span>
           </div>
           <div className="mx-auto max-w-[375px] max-h-[640px] overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+            <label className="block">
+              Preview lesson
+              <select
+                value={previewId ?? ''}
+                onChange={(e) => setPreviewId(e.target.value || null)}
+              >
+                <option value="">Choose a lesson</option>
+                {outline.map((l) => (
+                  <option value={l.id} key={l.id}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {previewId && (
+              <LessonReader slug={chapterSlug} lessons={outline} selected={previewId} />
+            )}
             <SynopsisViewer
               synopsis={{
                 markdown_content: markdown,

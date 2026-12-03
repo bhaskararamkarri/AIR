@@ -3,6 +3,7 @@ import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { RouteScroll } from './components/layout/RouteScroll';
 import { HomePage } from './pages/HomePage';
 
 const SubjectBrowserPage = lazy(() =>
@@ -20,9 +21,7 @@ const TestEnginePage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
-const AdminPage = lazy(() =>
-  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
-);
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 function PageFallback() {
   return (
@@ -39,6 +38,7 @@ export function App() {
         <ThemeProvider>
           <AuthProvider>
             <BrowserRouter>
+              <RouteScroll />
               <Suspense fallback={<PageFallback />}>
                 <Routes>
                   <Route path="/" element={<HomePage />} />

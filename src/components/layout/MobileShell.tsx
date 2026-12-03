@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { m } from 'motion/react';
 import { ArrowLeft, Moon, Search, Shield, Sun } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,6 +8,7 @@ import { CommandSpotlight } from './CommandSpotlight';
 
 interface MobileShellProps {
   title?: string;
+  upTo?: string;
   showBack?: boolean;
   hideBottomNav?: boolean;
   maxWidthClass?: string;
@@ -36,6 +36,7 @@ function AirBrandMark() {
 
 export function MobileShell({
   title = 'AIR',
+  upTo = '/',
   showBack = false,
   hideBottomNav = false,
   maxWidthClass = 'max-w-5xl',
@@ -73,9 +74,7 @@ export function MobileShell({
               <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 AIR
               </span>
-              <span className="ml-1.5 font-mono text-[10px] text-[var(--text-muted)]">
-                NEET-UG
-              </span>
+              <span className="ml-1.5 font-mono text-[10px] text-[var(--text-muted)]">NEET-UG</span>
             </div>
           </Link>
         </div>
@@ -162,12 +161,14 @@ export function MobileShell({
 
       {/* Top Sticky Context Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/95">
-        <div className={`mx-auto flex h-14 ${maxWidthClass} items-center justify-between gap-3 px-4`}>
+        <div
+          className={`mx-auto flex h-14 ${maxWidthClass} items-center justify-between gap-3 px-4`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             {showBack ? (
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(upTo))}
                 aria-label="Go back"
                 className="interactive-control flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
@@ -182,9 +183,9 @@ export function MobileShell({
                 <AirBrandMark />
               </Link>
             )}
-            <h1 className="truncate text-sm sm:text-base font-semibold tracking-tight text-[var(--text-primary)]">
+            <div className="truncate text-sm sm:text-base font-semibold tracking-tight text-[var(--text-primary)]">
               {title}
-            </h1>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -230,14 +231,7 @@ export function MobileShell({
           hideBottomNav ? 'pb-8' : 'pb-24 md:pb-10'
         }`}
       >
-        <m.div
-          key={pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {children}
-        </m.div>
+        {children}
 
         {isDemoMode && !hideBottomNav && (
           <p className="mt-8 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)] md:hidden">
