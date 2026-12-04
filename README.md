@@ -8,9 +8,12 @@ It runs out of the box in **Local Demo Mode** (using browser `localStorage`) and
 
 ## Key Features
 
-- **Landing Hero & Daily Study Desk (`/`)**
-  - Clean Daylight (`#FBFBFD`) default theme with instant Obsidian Dark toggle.
-  - Shows daily study streak, 30-day consistency percentage, chapter completion count, mistake/bookmark quick drills, and one-click resume to the last chapter read.
+- **Authentication & Target Year Onboarding**
+  - Required login gate when Supabase is configured, supporting **Google OAuth**, **Phone Number + 6-digit OTP** (`+91` default E.164 normalization), and **Email + Password** (sign-in, account creation, and password reset).
+  - First-time post-sign-in modal asking *"Which year are you preparing for NEET-UG?"* (`2026`, `2027`, `2028`, `2029`), persisted across `profiles` and Supabase Auth metadata.
+- **Home & Daily Study Desk (`/`)**
+  - Clean Daylight (`#FBFBFD`), Obsidian Dark, and Warm Parchment themes with crisp vector growth-chart AIR branding (`public/icon.svg`).
+  - Quick subject directory, instant topic search, target exam badge, and one-click resume to the last chapter read.
 - **Syllabus Browser (`/subjects/:subject`)**
   - Cross-subject (`All`, `PHY`, `CHE`, `BOT`, `ZOO`) filtering by Class (`11` / `12`), readiness, and search.
   - Displays per-chapter mastery status and chapter PYQ drill attempt counts.

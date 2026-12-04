@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { AirBrandMark } from '../components/shared/AirBrandMark';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Profile, UserRole } from '../types/database';
 
@@ -349,6 +350,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (recovery && user && supabase) {
     return (
       <main className="account-gate">
+        <div className="mb-4 flex items-center gap-2.5">
+          <AirBrandMark size={30} />
+          <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">AIR</span>
+        </div>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -382,12 +387,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (loading)
     return (
       <main className="account-gate" role="status">
+        <div className="mb-3 flex items-center gap-2.5">
+          <AirBrandMark size={30} />
+          <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">AIR</span>
+        </div>
         Checking your account…
       </main>
     );
   if (failure && user)
     return (
       <main className="account-gate">
+        <div className="mb-4 flex items-center gap-2.5">
+          <AirBrandMark size={30} />
+          <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">AIR</span>
+        </div>
         <h1>Account access</h1>
         <p role="alert">{failure}</p>
         <button

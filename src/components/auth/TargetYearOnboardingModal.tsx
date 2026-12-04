@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, Calendar, Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { AirBrandMark } from '../shared/AirBrandMark';
 
 export const TARGET_NEET_YEARS = [
   { year: 2026, hint: 'Upcoming attempt' },
@@ -64,8 +65,11 @@ export function TargetYearOnboardingModal() {
         >
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]">
-                <Calendar className="h-5 w-5" strokeWidth={1.75} />
+              <div className="flex items-center gap-2.5">
+                <AirBrandMark size={32} />
+                <span className="text-xs font-semibold tracking-tight text-[var(--text-primary)]">
+                  AIR <span className="ml-1 font-mono text-[10px] font-normal text-[var(--text-muted)]">NEET-UG</span>
+                </span>
               </div>
               <Dialog.Title className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                 Which year are you preparing for NEET-UG?

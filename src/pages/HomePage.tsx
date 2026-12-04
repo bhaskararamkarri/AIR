@@ -14,13 +14,21 @@ export function HomePage() {
   const [params, setParams] = useSearchParams();
   const searching = !!params.get('q')?.trim();
   const catalog = useCatalog(searching);
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
   const recent = loading ? null : getLastReadChapter(user?.id);
   return (
     <MobileShell title="Home">
       <div className="study-page">
-        <header>
+        <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="study-title">Study library</h1>
+          {user && profile?.target_year && (
+            <Link
+              to="/profile"
+              className="interactive-control inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1 font-mono text-xs font-medium text-[var(--accent-primary)] tabular-nums hover:border-[var(--border-strong)]"
+            >
+              NEET {profile.target_year}
+            </Link>
+          )}
         </header>
         <StudyPicker
           rows={catalog.rows}
