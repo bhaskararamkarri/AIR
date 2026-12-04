@@ -211,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: window.location.origin + '/profile',
+        emailRedirectTo: getGoogleOAuthRedirectUrl(),
       },
     });
     if (error) throw error;
@@ -260,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sendPasswordReset = async (email: string) => {
     if (!supabase) throw new Error('Account sign-in is unavailable on this installation.');
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/profile',
+      redirectTo: getGoogleOAuthRedirectUrl(),
     });
     if (error) throw error;
   };

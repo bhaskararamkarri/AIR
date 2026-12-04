@@ -379,4 +379,28 @@ describe('AIR Authentication Gate, Providers & Target Year Onboarding', () => {
     expect(await screen.findByTestId('home-landed')).toBeInTheDocument();
     expect(sessionStorage.getItem('air_oauth_pending')).toBeNull();
   });
+
+  it('strips #access_token hash cleanly when Google OAuth lands directly on root /', async () => {
+    mockState.resetProfile({ target_year: 2027, full_name: 'Student' });
+    window.history.replaceState({}, '', '/#access_token=jwt_tok&expires_in=3600&token_type=bearer');
+
+    renderGate();
+    await screen.findByText('Sign in to your study desk');
+
+    const fakeSession = {
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: {
+        id: 'user-123',
+        email: 'student@example.com',
+        user_metadata: { target_year: 2027, target_year_selected: true },
+      },
+    } as unknown as Session;
+
+    await act(async () => {
+      mockState.emit('SIGNED_IN', fakeSession);
+    });
+
+    expect(await screen.findByTestId('protected-app')).toBeInTheDocument();
+    expect(window.location.hash).toBe('');
+  });
 });

@@ -49,5 +49,8 @@ describe('oauthPlatform helpers for Web & Android redirects', () => {
     expect(getGoogleOAuthRedirectUrl('https://air-omega.vercel.app')).toBe(
       'https://air-omega.vercel.app/profile',
     );
+    expect(
+      getGoogleOAuthRedirectUrl('http://localhost:5173', 'https://air-omega.vercel.app/'),
+    ).toBe('https://air-omega.vercel.app/');
   });
 });

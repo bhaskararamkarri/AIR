@@ -119,7 +119,30 @@ export function buildAndroidChromeIntentUrl(targetHref?: string): string | null 
   }
 }
 
-export function getGoogleOAuthRedirectUrl(origin?: string): string {
-  const baseOrigin = origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
+export function getCanonicalSiteOrigin(
+  configuredSiteUrl?: string,
+  runtimeOrigin?: string,
+): string {
+  const configured = (configuredSiteUrl ?? import.meta.env.VITE_SITE_URL ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (configured) return configured;
+  return (runtimeOrigin ?? (typeof window !== 'undefined' ? window.location.origin : '')).replace(
+    /\/+$/,
+    '',
+  );
+}
+
+export function getGoogleOAuthRedirectUrl(
+  runtimeOrigin?: string,
+  configuredSiteUrl?: string,
+): string {
+  const configured = (configuredSiteUrl ?? import.meta.env.VITE_SITE_URL ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (configured) {
+    return `${configured}/`;
+  }
+  const baseOrigin = getCanonicalSiteOrigin('', runtimeOrigin);
   return `${baseOrigin}/profile`;
 }
