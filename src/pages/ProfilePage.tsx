@@ -1,11 +1,10 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpenCheck,
   ChevronRight,
   Flame,
-  LogIn,
   LogOut,
   RotateCcw,
   Shield,
@@ -14,6 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AuthScreen } from '../components/auth/AuthScreen';
 import { TestResultView } from '../components/cbt/TestResultView';
 import { MobileShell } from '../components/layout/MobileShell';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
@@ -56,18 +56,11 @@ export function ProfilePage() {
     profile,
     isDemoMode,
     isAdmin,
-    signInWithEmail,
-    signUpWithEmail,
-    signInWithGoogle,
     signOut,
     updateProfile,
     setDemoRole,
   } = useAuth();
 
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
   const [targetYear, setTargetYear] = useState<number>(profile?.target_year ?? 2026);
   const [attempts, setAttempts] = useState<TestAttempt[]>([]);
   const [chapters, setChapters] = useState<ChapterWithCounts[]>([]);
@@ -84,7 +77,6 @@ export function ProfilePage() {
   const [reviewQuestions, setReviewQuestions] = useState<Question[]>([]);
   const [reviewLoading, setReviewLoading] = useState(false);
 
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -234,25 +226,6 @@ export function ProfilePage() {
     });
   };
 
-  const handleAuthSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      if (authMode === 'signin') {
-        await signInWithEmail(email, password);
-      } else {
-        await signUpWithEmail(email, password, fullName);
-        setNotice('Account created. Check your inbox if email verification is enabled.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleTargetYearSave = async (yr: number) => {
     try { await updateProfile({ target_year: yr }); }
     catch { setError('Could not save your target year. Select it again to retry.'); return; }
@@ -320,95 +293,7 @@ export function ProfilePage() {
         )}
             {/* Supabase Auth Form (shown when configured and signed out) */}
             {!isSupabaseConfigured && !isDemoMode && <p>Account sign-in is unavailable on this installation.</p>}
-            {isSupabaseConfigured && !user && (
-              <section className="surface-card rounded-xl p-5 space-y-3">
-                <h2 className="text-lg font-semibold">Sign in to your account</h2>
-                <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-canvas)] p-1 border border-[var(--border-subtle)]">
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('signin')}
-                    className={`interactive-control min-h-[36px] rounded-md text-xs font-medium ${
-                      authMode === 'signin'
-                        ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('signup')}
-                    className={`interactive-control min-h-[36px] rounded-md text-xs font-medium ${
-                      authMode === 'signup'
-                        ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    Create account
-                  </button>
-                </div>
-
-                <form onSubmit={handleAuthSubmit} className="space-y-2.5">
-                  {authMode === 'signup' && (
-                    <input
-                      type="text"
-                      required
-                      placeholder="Full name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                    />
-                  )}
-                  <input
-                    type="email"
-                    required
-                    placeholder="Email address"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                  />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    placeholder="Password (min 6 characters)"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="interactive-control flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--cta-bg)] text-sm font-medium text-[var(--cta-fg)]"
-                  >
-                    <LogIn className="h-4 w-4" strokeWidth={1.5} />
-                    <span>
-                      {busy
-                        ? 'Please wait'
-                        : authMode === 'signin'
-                          ? 'Sign in with email'
-                          : 'Sign up'}
-                    </span>
-                  </button>
-                </form>
-                <button type="button" className="study-up" onClick={async () => {
-                  if (!email.trim()) { setError('Enter your email address first.'); return; }
-                  const { error } = await supabase!.auth.resetPasswordForEmail(email.trim(), {
-                    redirectTo: window.location.origin + '/profile',
-                  });
-                  if (error) setError(error.message);
-                  else setNotice('Check your inbox for the password reset link.');
-                }}>Forgot password?</button>
-
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle().catch(() => setError("Google sign-in is unavailable. Try again or sign in with email."))}
-                  className="interactive-control flex h-11 w-full items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)]"
-                >
-                  Continue with Google
-                </button>
-              </section>
-            )}
+            {isSupabaseConfigured && !user && <AuthScreen variant="card" />}
 
         <Link
           className="study-row study-list"
@@ -846,10 +731,10 @@ export function ProfilePage() {
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                      {profile?.full_name || user?.email || 'Guest aspirant'}
+                      {profile?.full_name || user?.email || user?.phone || 'Guest aspirant'}
                     </h2>
-                    <p className="text-xs text-[var(--text-secondary)] capitalize">
-                      {profile?.role ?? 'Guest'} account
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {user?.email || user?.phone || `${profile?.role ?? 'Guest'} account`}
                     </p>
                   </div>
                 </div>
@@ -871,7 +756,7 @@ export function ProfilePage() {
                   Target exam year
                 </span>
                 <div className="flex gap-1.5">
-                  {[2026, 2027, 2028].map((yr) => (
+                  {[2026, 2027, 2028, 2029].map((yr) => (
                     <button
                       key={yr}
                       type="button"

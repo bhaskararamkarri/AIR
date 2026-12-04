@@ -124,9 +124,14 @@ BEGIN
   INSERT INTO public.profiles (id, full_name, role, target_year)
   VALUES (
     NEW.id,
-    COALESCE(NEW.raw_user_meta_data ->> 'full_name', NEW.raw_user_meta_data ->> 'name', ''),
+    COALESCE(
+      NULLIF(NEW.raw_user_meta_data ->> 'full_name', ''),
+      NULLIF(NEW.raw_user_meta_data ->> 'name', ''),
+      NULLIF(NEW.phone, ''),
+      ''
+    ),
     'student',
-    2026
+    NULL
   )
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;

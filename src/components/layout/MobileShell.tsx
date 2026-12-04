@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, Moon, Search, Shield, Sun } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { themeNames, useTheme } from '../../contexts/ThemeContext';
+import { AirBrandMark } from '../shared/AirBrandMark';
 import { BottomNav, PRIMARY_NAV_ITEMS } from './BottomNav';
 import { CommandSpotlight } from './CommandSpotlight';
 
@@ -14,24 +15,6 @@ interface MobileShellProps {
   maxWidthClass?: string;
   headerRight?: ReactNode;
   children: ReactNode;
-}
-
-function AirBrandMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect
-        x="2.25"
-        y="2.25"
-        width="19.5"
-        height="19.5"
-        rx="5.5"
-        stroke="var(--border-strong)"
-        strokeWidth="1.5"
-      />
-      <circle cx="12" cy="12" r="5" stroke="var(--accent-primary)" strokeWidth="1.75" />
-      <circle cx="12" cy="12" r="2" fill="var(--text-primary)" />
-    </svg>
-  );
 }
 
 export function MobileShell({
@@ -48,7 +31,7 @@ export function MobileShell({
   const { theme, next, toggleTheme } = useTheme();
   const ThemeIcon = { light: Sun, dark: Moon, parchment: BookOpen }[next];
   const themeAction = 'Switch to ' + next + ' mode (' + themeNames[next] + ')';
-  const { isDemoMode, isAdmin } = useAuth();
+  const { isDemoMode, isAdmin, profile, user } = useAuth();
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   useEffect(() => {
@@ -71,7 +54,7 @@ export function MobileShell({
       >
         <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-4">
           <Link to="/" className="flex items-center gap-2.5" aria-label="AIR Home">
-            <AirBrandMark />
+            <AirBrandMark size={28} />
             <div className="leading-none">
               <span className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 AIR
@@ -81,24 +64,7 @@ export function MobileShell({
           </Link>
         </div>
 
-        <div className="p-3">
-          <button
-            type="button"
-            onClick={() => setSpotlightOpen(true)}
-            aria-label="Open Spotlight Search"
-            className="interactive-control flex h-11 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-          >
-            <span className="flex items-center gap-2">
-              <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Search</span>
-            </span>
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
-              ⌘K
-            </kbd>
-          </button>
-        </div>
-
-        <nav className="flex-1 space-y-1 px-3 py-1">
+        <nav className="flex-1 space-y-1 px-3 py-3">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const active = item.match(pathname);
             const Icon = item.icon;
@@ -136,6 +102,19 @@ export function MobileShell({
         </nav>
 
         <div className="border-t border-[var(--border-subtle)] p-3 space-y-2">
+          {user && profile?.target_year && (
+            <Link
+              to="/profile"
+              className="interactive-control flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs hover:border-[var(--border-strong)]"
+            >
+              <span className="truncate font-medium text-[var(--text-primary)]">
+                {profile.full_name || user.email || user.phone || 'Aspirant'}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] font-medium text-[var(--accent-primary)] tabular-nums">
+                NEET {profile.target_year}
+              </span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={toggleTheme}
@@ -177,9 +156,9 @@ export function MobileShell({
               <Link
                 to="/"
                 aria-label="AIR Portal Home"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] md:hidden"
+                className="flex h-9 w-9 shrink-0 items-center justify-center md:hidden"
               >
-                <AirBrandMark />
+                <AirBrandMark size={32} />
               </Link>
             )}
             <div className="truncate text-sm sm:text-base font-semibold tracking-tight text-[var(--text-primary)]">

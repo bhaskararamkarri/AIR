@@ -1,9 +1,12 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthScreen } from './components/auth/AuthScreen';
+import { TargetYearOnboardingModal } from './components/auth/TargetYearOnboardingModal';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { RouteScroll } from './components/layout/RouteScroll';
+import { isSupabaseConfigured } from './lib/supabase';
 import { HomePage } from './pages/HomePage';
 
 const SubjectBrowserPage = lazy(() =>
@@ -31,28 +34,43 @@ function PageFallback() {
   );
 }
 
+export function AuthGate({ children }: { children: ReactNode }) {
+  const { user, isDemoMode } = useAuth();
+  if (isSupabaseConfigured && !isDemoMode && !user) {
+    return <AuthScreen variant="gate" />;
+  }
+  return (
+    <>
+      {children}
+      <TargetYearOnboardingModal />
+    </>
+  );
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
         <ThemeProvider>
           <AuthProvider>
-            <BrowserRouter>
-              <RouteScroll />
-              <Suspense fallback={<PageFallback />}>
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/subjects" element={<Navigate to="/subjects/all" replace />} />
-                  <Route path="/subjects/:subject" element={<SubjectBrowserPage />} />
-                  <Route path="/chapter/:slug" element={<ChapterWorkspacePage />} />
-                  <Route path="/tests" element={<TestsHubPage />} />
-                  <Route path="/test/:mode/:id" element={<TestEnginePage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/admin" element={<AdminPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
-            </BrowserRouter>
+            <AuthGate>
+              <BrowserRouter>
+                <RouteScroll />
+                <Suspense fallback={<PageFallback />}>
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/subjects" element={<Navigate to="/subjects/all" replace />} />
+                    <Route path="/subjects/:subject" element={<SubjectBrowserPage />} />
+                    <Route path="/chapter/:slug" element={<ChapterWorkspacePage />} />
+                    <Route path="/tests" element={<TestsHubPage />} />
+                    <Route path="/test/:mode/:id" element={<TestEnginePage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/admin" element={<AdminPage />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </Suspense>
+              </BrowserRouter>
+            </AuthGate>
           </AuthProvider>
         </ThemeProvider>
       </LazyMotion>

@@ -19,11 +19,16 @@ interface AuthContextValue {
   loading: boolean;
   isDemoMode: boolean;
   isAdmin: boolean;
+  needsTargetYearOnboarding: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, fullName: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  sendPhoneOtp: (phone: string) => Promise<void>;
+  verifyPhoneOtp: (phone: string, token: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (updates: { full_name?: string; target_year?: number }) => Promise<void>;
+  completeTargetYearOnboarding: (targetYear: number, fullName?: string) => Promise<void>;
   setDemoRole: (role: UserRole) => void;
 }
 
@@ -71,10 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const identity = useRef<string | null>(null);
+  const currentUserRef = useRef<User | null>(null);
   const generation = useRef(0);
   const pending = useRef<AbortController | null>(null);
 
-  const loadProfile = useCallback(async (id: string) => {
+  const loadProfile = useCallback(async (id: string, authUser?: User | null) => {
     const db = supabase;
     if (!db || identity.current !== id) return;
     pending.current?.abort();
@@ -92,7 +98,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error || data?.id !== id || !['student', 'admin'].includes(data.role)) {
         throw new Error('Your account permissions could not be verified.');
       }
-      setProfile(data as Profile);
+      const meta = (authUser ?? currentUserRef.current)?.user_metadata;
+      const merged: Profile = {
+        ...(data as Profile),
+        ...(meta?.target_year_selected === true && typeof meta.target_year === 'number'
+          ? { target_year: meta.target_year }
+          : {}),
+        ...(typeof meta?.full_name === 'string' && meta.full_name.trim()
+          ? { full_name: meta.full_name.trim() }
+          : {}),
+      };
+      setProfile(merged);
       setFailure('');
     } catch {
       if (version !== generation.current) return;
@@ -115,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const next = session?.user ?? null;
       const changed = identity.current !== (next?.id ?? null);
       identity.current = next?.id ?? null;
+      currentUserRef.current = next;
       if (changed || !next) {
         cancelAccountRequests();
         setProfile(null);
@@ -146,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       expiry = setTimeout(expire, expires);
       // Supabase must release the auth event lock before the profile query begins.
       deferred = setTimeout(() => {
-        void loadProfile(next.id);
+        void loadProfile(next.id, next);
       }, 0);
     }
     const { data } = supabase.auth.onAuthStateChange(receive);
@@ -188,6 +205,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
+  const sendPhoneOtp = async (phone: string) => {
+    if (!supabase) throw new Error('Account sign-in is unavailable on this installation.');
+    const { error } = await supabase.auth.signInWithOtp({
+      phone,
+      options: { shouldCreateUser: true },
+    });
+    if (error) throw error;
+  };
+
+  const verifyPhoneOtp = async (phone: string, token: string) => {
+    if (!supabase) throw new Error('Account sign-in is unavailable on this installation.');
+    const { error } = await supabase.auth.verifyOtp({
+      phone,
+      token,
+      type: 'sms',
+    });
+    if (error) throw error;
+  };
+
+  const sendPasswordReset = async (email: string) => {
+    if (!supabase) throw new Error('Account sign-in is unavailable on this installation.');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + '/profile',
+    });
+    if (error) throw error;
+  };
+
   const signOut = async () => {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
@@ -217,14 +261,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase || !user || user.id !== profile?.id)
       throw new Error('Sign in to edit your profile.');
     const epoch = generation.current;
+
+    let updatedAuthUser: User | null = null;
+    if (updates.target_year !== undefined || updates.full_name !== undefined) {
+      const { data: authData, error: authError } = await supabase.auth.updateUser({
+        data: {
+          ...(updates.target_year !== undefined
+            ? { target_year: updates.target_year, target_year_selected: true }
+            : {}),
+          ...(updates.full_name !== undefined ? { full_name: updates.full_name } : {}),
+        },
+      });
+      if (authError) {
+        throw new Error(authError.message || 'Unable to update your account preferences.');
+      }
+      updatedAuthUser = authData?.user ?? null;
+      if (updatedAuthUser && identity.current === updatedAuthUser.id) {
+        currentUserRef.current = updatedAuthUser;
+        setUser(updatedAuthUser);
+      }
+    }
+
     const { data, error } = await supabase
       .from('profiles')
       .update(updates)
       .eq('id', user.id)
       .select('*')
       .single();
-    if (error) throw error;
-    if (epoch === generation.current && identity.current === user.id) setProfile(data as Profile);
+
+    if (error) {
+      // If Postgres profiles UPDATE RLS/grants haven't been migrated yet on this Supabase project,
+      // user_metadata in auth.users already persisted target_year/full_name cleanly above.
+      const code = typeof (error as { code?: unknown }).code === 'string'
+        ? (error as { code: string }).code
+        : '';
+      const msg = typeof (error as { message?: unknown }).message === 'string'
+        ? (error as { message: string }).message
+        : 'Unable to update profile.';
+      const isRlsOrNoRows =
+        code === 'PGRST116' ||
+        code === '42501' ||
+        msg.toLowerCase().includes('permission denied') ||
+        msg.toLowerCase().includes('row-level security');
+      if (updatedAuthUser && isRlsOrNoRows) {
+        if (epoch === generation.current && identity.current === user.id) {
+          setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+        }
+        return;
+      }
+      throw new Error(msg);
+    }
+
+    if (epoch === generation.current && identity.current === user.id) {
+      setProfile(data as Profile);
+    }
+  };
+
+  const completeTargetYearOnboarding = async (targetYear: number, fullName?: string) => {
+    const trimmedName = fullName?.trim();
+    await updateProfile({
+      target_year: targetYear,
+      ...(trimmedName ? { full_name: trimmedName } : {}),
+    });
   };
 
   const setDemoRole = (role: UserRole) => {
@@ -241,6 +339,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = profile?.role === 'admin' && (isDemoMode || profile.id === user?.id);
+  const needsTargetYearOnboarding = Boolean(
+    isSupabaseConfigured &&
+      !isDemoMode &&
+      user &&
+      profile &&
+      (profile.target_year == null || user.user_metadata?.target_year_selected !== true),
+  );
   if (recovery && user && supabase) {
     return (
       <main className="account-gate">
@@ -315,11 +420,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isDemoMode,
         isAdmin,
+        needsTargetYearOnboarding,
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
+        sendPhoneOtp,
+        verifyPhoneOtp,
+        sendPasswordReset,
         signOut,
         updateProfile,
+        completeTargetYearOnboarding,
         setDemoRole,
       }}
     >
