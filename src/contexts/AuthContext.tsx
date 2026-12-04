@@ -11,6 +11,13 @@ import {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { AirBrandMark } from '../components/shared/AirBrandMark';
+import {
+  extractOAuthUrlError,
+  getGoogleOAuthRedirectUrl,
+  hasOAuthCallbackParams,
+  OAUTH_PENDING_KEY,
+  stripOAuthParamsFromUrl,
+} from '../lib/oauthPlatform';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Profile, UserRole } from '../types/database';
 
@@ -21,6 +28,8 @@ interface AuthContextValue {
   isDemoMode: boolean;
   isAdmin: boolean;
   needsTargetYearOnboarding: boolean;
+  oauthError: string | null;
+  clearOAuthError: () => void;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, fullName: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -72,6 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isDemoMode ? getInitialDemoProfile() : null,
   );
   const [loading, setLoading] = useState(Boolean(supabase));
+  const [oauthError, setOauthError] = useState<string | null>(() => {
+    const err = extractOAuthUrlError();
+    if (err) stripOAuthParamsFromUrl();
+    return err;
+  });
   const [failure, setFailure] = useState('');
   const [recovery, setRecovery] = useState(false);
   const [password, setPassword] = useState('');
@@ -120,6 +134,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const clearOAuthError = useCallback(() => setOauthError(null), []);
+
   useEffect(() => {
     if (!supabase) return;
     let expiry: ReturnType<typeof setTimeout>;
@@ -145,6 +161,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!next) {
         setLoading(false);
         return;
+      }
+      setOauthError(null);
+      if (hasOAuthCallbackParams()) {
+        stripOAuthParamsFromUrl();
       }
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       if (changed) setLoading(true);
@@ -199,11 +219,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithGoogle = async () => {
     if (!supabase) throw new Error('Account sign-in is unavailable on this installation.');
+    try {
+      sessionStorage.setItem(OAUTH_PENDING_KEY, '1');
+    } catch {
+      // ignore
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin + '/profile' },
+      options: { redirectTo: getGoogleOAuthRedirectUrl() },
     });
-    if (error) throw error;
+    if (error) {
+      try {
+        sessionStorage.removeItem(OAUTH_PENDING_KEY);
+      } catch {
+        // ignore
+      }
+      throw error;
+    }
   };
 
   const sendPhoneOtp = async (phone: string) => {
@@ -434,6 +466,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isDemoMode,
         isAdmin,
         needsTargetYearOnboarding,
+        oauthError,
+        clearOAuthError,
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,

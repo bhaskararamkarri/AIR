@@ -1,11 +1,14 @@
 {
+  "id": "/",
   "name": "AIR — NEET-UG Study Desk",
   "short_name": "AIR",
   "description": "NEET-UG study desk for NCERT synopses, flashcards, mindmaps, mistake notebook, and NTA-style mock exams",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#F8FAFC",
-  "theme_color": "#F8FAFC",
+  "prefer_related_applications": false,
+  "background_color": "#FBFBFD",
+  "theme_color": "#0B0D10",
   "icons": [
     {
       "src": "/icon.svg",

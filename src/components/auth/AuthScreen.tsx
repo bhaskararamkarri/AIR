@@ -1,7 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BookOpen, KeyRound, LogIn, Mail, Moon, Phone, Sun } from 'lucide-react';
+import { BookOpen, ExternalLink, KeyRound, LogIn, Mail, Moon, Phone, Sun } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { themeNames, useTheme } from '../../contexts/ThemeContext';
+import {
+  buildAndroidChromeIntentUrl,
+  isAndroidUserAgent,
+  isEmbeddedWebView,
+} from '../../lib/oauthPlatform';
 import { AirBrandMark } from '../shared/AirBrandMark';
 
 const COUNTRY_CODES = [
@@ -54,6 +59,8 @@ interface AuthScreenProps {
 
 export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
   const {
+    oauthError,
+    clearOAuthError,
     signInWithGoogle,
     sendPhoneOtp,
     verifyPhoneOtp,
@@ -63,6 +70,8 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
   } = useAuth();
   const { next, toggleTheme } = useTheme();
   const ThemeIcon = { light: Sun, dark: Moon, parchment: BookOpen }[next];
+  const embeddedWebView = isEmbeddedWebView();
+  const androidChromeIntent = isAndroidUserAgent() ? buildAndroidChromeIntentUrl() : null;
 
   const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [emailMode, setEmailMode] = useState<'signin' | 'signup'>('signin');
@@ -94,7 +103,10 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
   const clearFeedback = () => {
     setError(null);
     setNotice(null);
+    clearOAuthError();
   };
+
+  const visibleError = error ?? oauthError;
 
   const handleGoogleSignIn = async () => {
     clearFeedback();
@@ -262,6 +274,26 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
         <span>Continue with Google</span>
       </button>
 
+      {embeddedWebView && (
+        <div
+          role="note"
+          className="rounded-xl border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)] p-3 space-y-2 text-xs text-[var(--text-primary)]"
+        >
+          <p className="leading-relaxed">
+            Google blocks sign-in inside in-app browsers. Open AIR in Chrome or your system browser to sign in with Google.
+          </p>
+          {androidChromeIntent && (
+            <a
+              href={androidChromeIntent}
+              className="interactive-control inline-flex items-center gap-1.5 font-medium text-[var(--accent-primary)] hover:underline"
+            >
+              <span>Open in Chrome for Google Sign-In</span>
+              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </a>
+          )}
+        </div>
+      )}
+
       <div className="relative flex items-center py-0.5">
         <div className="flex-1 border-t border-[var(--border-subtle)]" />
         <span className="px-3 text-[11px] font-medium text-[var(--text-muted)]">or continue with</span>
@@ -310,12 +342,12 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
         </button>
       </div>
 
-      {error && (
+      {visibleError && (
         <p
           role="alert"
           className="rounded-lg border border-[var(--semantic-neg)]/40 bg-[var(--semantic-neg-soft)] p-3 text-xs leading-relaxed text-[var(--semantic-neg)]"
         >
-          {error}
+          {visibleError}
         </p>
       )}
       {notice && (

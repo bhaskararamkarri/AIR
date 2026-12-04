@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/auth/callback",
+      "destination": "/index.html"
+    },
+    {
       "source": "/subjects",
       "destination": "/index.html"
     },
@@ -26,6 +30,10 @@
     },
     {
       "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!assets/|fonts/|subject-icons/|\\.well-known/|[^/]+\\.[^/]+$).+)",
       "destination": "/index.html"
     }
   ],

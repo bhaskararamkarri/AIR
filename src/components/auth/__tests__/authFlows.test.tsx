@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session, User } from '@supabase/supabase-js';
-import { AuthGate } from '../../../App';
+import { AuthGate, OAuthReturnRouter } from '../../../App';
 import { AuthProvider } from '../../../contexts/AuthContext';
 import { ThemeProvider } from '../../../contexts/ThemeContext';
 import { normalizePhoneNumber } from '../AuthScreen';
@@ -130,10 +131,21 @@ function renderGate() {
 }
 
 describe('AIR Authentication Gate, Providers & Target Year Onboarding', () => {
+  const originalUserAgent = navigator.userAgent;
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockState.resetProfile();
     localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState({}, '', '/');
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window.navigator, 'userAgent', {
+      value: originalUserAgent,
+      configurable: true,
+    });
   });
 
   it('normalizes Indian and international phone numbers to E.164', () => {
@@ -297,5 +309,74 @@ describe('AIR Authentication Gate, Providers & Target Year Onboarding', () => {
       expect(screen.queryByText('Which year are you preparing for NEET-UG?')).toBeNull();
     });
     expect(screen.queryByText('Unable to save your target year.')).toBeNull();
+  });
+
+  it('surfaces Google OAuth redirect error parameters cleanly and clears URL params', async () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/profile?error=access_denied&error_description=User+denied+access',
+    );
+
+    renderGate();
+
+    expect(
+      await screen.findByText('Google sign-in was cancelled. Try again or continue with Email.'),
+    ).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+
+  it('shows Open in Chrome escape hatch inside Android embedded WebViews', async () => {
+    Object.defineProperty(window.navigator, 'userAgent', {
+      value:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0.0.0 Mobile Safari/537.36',
+      configurable: true,
+    });
+
+    renderGate();
+    await screen.findByText('Sign in to your study desk');
+
+    const chromeLink = screen.getByRole('link', { name: /Open in Chrome for Google Sign-In/i });
+    expect(chromeLink.getAttribute('href')).toContain('intent://');
+    expect(chromeLink.getAttribute('href')).toContain('package=com.android.chrome');
+  });
+
+  it('redirects back to Home study desk after Google OAuth completes on /profile', async () => {
+    mockState.resetProfile({ target_year: 2027, full_name: 'Student' });
+    sessionStorage.setItem('air_oauth_pending', '1');
+
+    render(
+      <ThemeProvider>
+        <AuthProvider>
+          <AuthGate>
+            <MemoryRouter initialEntries={['/profile']}>
+              <OAuthReturnRouter />
+              <Routes>
+                <Route path="/" element={<div data-testid="home-landed">Home Desk</div>} />
+                <Route path="/profile" element={<div data-testid="profile-route">Profile</div>} />
+              </Routes>
+            </MemoryRouter>
+          </AuthGate>
+        </AuthProvider>
+      </ThemeProvider>,
+    );
+
+    await screen.findByText('Sign in to your study desk');
+
+    const fakeSession = {
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: {
+        id: 'user-123',
+        email: 'student@example.com',
+        user_metadata: { target_year: 2027, target_year_selected: true },
+      },
+    } as unknown as Session;
+
+    await act(async () => {
+      mockState.emit('SIGNED_IN', fakeSession);
+    });
+
+    expect(await screen.findByTestId('home-landed')).toBeInTheDocument();
+    expect(sessionStorage.getItem('air_oauth_pending')).toBeNull();
   });
 });
