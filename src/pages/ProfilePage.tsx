@@ -1,3 +1,4 @@
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
@@ -199,7 +200,10 @@ export function ProfilePage() {
   };
 
   const handleToggleBookmark = async (questionId: string) => {
-    const next = await toggleQuestionBookmark(user?.id ?? null, questionId, 'manual');
+    setError(null);
+    let next: boolean;
+    try { next = await toggleQuestionBookmark(user?.id ?? null, questionId, 'manual'); }
+    catch { setError('Bookmark could not be saved. Select the bookmark again to retry.'); return; }
     setBookmarks((prev) => {
       if (next) {
         if (prev.some((b) => b.question_id === questionId)) return prev;
@@ -250,8 +254,9 @@ export function ProfilePage() {
   };
 
   const handleTargetYearSave = async (yr: number) => {
+    try { await updateProfile({ target_year: yr }); }
+    catch { setError('Could not save your target year. Select it again to retry.'); return; }
     setTargetYear(yr);
-    await updateProfile({ target_year: yr });
     setNotice(`Target NEET year set to ${yr}`);
   };
 
@@ -268,6 +273,7 @@ export function ProfilePage() {
             <span>Back to Profile &amp; History</span>
           </button>
 
+          {error && <p role="alert">{error}</p>}
           {reviewLoading ? (
             <div className="surface-card rounded-xl p-6 text-center text-sm text-[var(--text-secondary)]">
               Loading attempt solutions
@@ -287,7 +293,7 @@ export function ProfilePage() {
               backLabel="Practice More Tests"
               bookmarkedIds={bookmarkedIds}
               onToggleBookmark={handleToggleBookmark}
-              onReportQuestion={handleReportQuestion}
+              onReportQuestion={user ? handleReportQuestion : undefined}
             />
           )}
         </div>
@@ -302,6 +308,108 @@ export function ProfilePage() {
         {loadError && <ErrorBanner message={loadError} onRetry={loadProfileData} />}
 
         <h1 className="study-title">Your study progress</h1>
+        {error && (
+          <p role="alert" className="rounded-lg border border-[var(--semantic-neg)]/40 bg-[var(--semantic-neg-soft)] p-3 text-xs text-[var(--semantic-neg)]">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="rounded-lg border border-[var(--semantic-pos)]/40 bg-[var(--semantic-pos-soft)] p-3 text-xs text-[var(--semantic-pos)]">
+            {notice}
+          </p>
+        )}
+            {/* Supabase Auth Form (shown when configured and signed out) */}
+            {!isSupabaseConfigured && !isDemoMode && <p>Account sign-in is unavailable on this installation.</p>}
+            {isSupabaseConfigured && !user && (
+              <section className="surface-card rounded-xl p-5 space-y-3">
+                <h2 className="text-lg font-semibold">Sign in to your account</h2>
+                <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-canvas)] p-1 border border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('signin')}
+                    className={`interactive-control min-h-[36px] rounded-md text-xs font-medium ${
+                      authMode === 'signin'
+                        ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)]'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('signup')}
+                    className={`interactive-control min-h-[36px] rounded-md text-xs font-medium ${
+                      authMode === 'signup'
+                        ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)]'
+                        : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    Create account
+                  </button>
+                </div>
+
+                <form onSubmit={handleAuthSubmit} className="space-y-2.5">
+                  {authMode === 'signup' && (
+                    <input
+                      type="text"
+                      required
+                      placeholder="Full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                    />
+                  )}
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Password (min 6 characters)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="interactive-control flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--cta-bg)] text-sm font-medium text-[var(--cta-fg)]"
+                  >
+                    <LogIn className="h-4 w-4" strokeWidth={1.5} />
+                    <span>
+                      {busy
+                        ? 'Please wait'
+                        : authMode === 'signin'
+                          ? 'Sign in with email'
+                          : 'Sign up'}
+                    </span>
+                  </button>
+                </form>
+                <button type="button" className="study-up" onClick={async () => {
+                  if (!email.trim()) { setError('Enter your email address first.'); return; }
+                  const { error } = await supabase!.auth.resetPasswordForEmail(email.trim(), {
+                    redirectTo: window.location.origin + '/profile',
+                  });
+                  if (error) setError(error.message);
+                  else setNotice('Check your inbox for the password reset link.');
+                }}>Forgot password?</button>
+
+                <button
+                  type="button"
+                  onClick={() => void signInWithGoogle().catch(() => setError("Google sign-in is unavailable. Try again or sign in with email."))}
+                  className="interactive-control flex h-11 w-full items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)]"
+                >
+                  Continue with Google
+                </button>
+              </section>
+            )}
+
         <Link
           className="study-row study-list"
           to={
@@ -335,16 +443,7 @@ export function ProfilePage() {
             </button>
           </section>
         )}
-        {error && (
-          <p className="rounded-lg border border-[var(--semantic-neg)]/40 bg-[var(--semantic-neg-soft)] p-3 text-xs text-[var(--semantic-neg)]">
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p className="rounded-lg border border-[var(--semantic-pos)]/40 bg-[var(--semantic-pos-soft)] p-3 text-xs text-[var(--semantic-pos)]">
-            {notice}
-          </p>
-        )}
+
 
         {/* Subject Performance & Chapter Completion */}
         <section className="space-y-3">
@@ -750,7 +849,7 @@ export function ProfilePage() {
                       {profile?.full_name || user?.email || 'Guest aspirant'}
                     </h2>
                     <p className="text-xs text-[var(--text-secondary)] capitalize">
-                      {profile?.role ?? 'student'} account
+                      {profile?.role ?? 'Guest'} account
                     </p>
                   </div>
                 </div>
@@ -776,6 +875,7 @@ export function ProfilePage() {
                     <button
                       key={yr}
                       type="button"
+                      disabled={!user && !isDemoMode}
                       onClick={() => handleTargetYearSave(yr)}
                       className={`interactive-control min-h-[36px] rounded-lg border px-3 font-mono text-xs font-medium tabular-nums ${
                         targetYear === yr
@@ -847,87 +947,6 @@ export function ProfilePage() {
                 </Link>
               )}
             </section>
-            {/* Supabase Auth Form (shown when configured and signed out) */}
-            {!isDemoMode && !user && (
-              <section className="surface-card rounded-xl p-5 space-y-3">
-                <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-canvas)] p-1 border border-[var(--border-subtle)]">
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('signin')}
-                    className={`interactive-control min-h-[36px] rounded-md text-xs font-medium ${
-                      authMode === 'signin'
-                        ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('signup')}
-                    className={`interactive-control min-h-[36px] rounded-md text-xs font-medium ${
-                      authMode === 'signup'
-                        ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)]'
-                        : 'text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    Create account
-                  </button>
-                </div>
-
-                <form onSubmit={handleAuthSubmit} className="space-y-2.5">
-                  {authMode === 'signup' && (
-                    <input
-                      type="text"
-                      required
-                      placeholder="Full name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                    />
-                  )}
-                  <input
-                    type="email"
-                    required
-                    placeholder="Email address"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                  />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    placeholder="Password (min 6 characters)"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="interactive-control flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--cta-bg)] text-sm font-medium text-[var(--cta-fg)]"
-                  >
-                    <LogIn className="h-4 w-4" strokeWidth={1.5} />
-                    <span>
-                      {busy
-                        ? 'Please wait'
-                        : authMode === 'signin'
-                          ? 'Sign in with email'
-                          : 'Sign up'}
-                    </span>
-                  </button>
-                </form>
-
-                <button
-                  type="button"
-                  onClick={signInWithGoogle}
-                  className="interactive-control flex h-11 w-full items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)]"
-                >
-                  Continue with Google
-                </button>
-              </section>
-            )}
             <a className="study-up" href="/subject-icons/credits.txt">Font and icon credits</a>
           </div>
         </details>

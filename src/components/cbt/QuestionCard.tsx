@@ -1,3 +1,4 @@
+import { useMediaUrl } from '../../lib/useMediaUrl';
 import { SubjectIcon } from '../portal/SubjectIcon';
 import { useState } from 'react';
 import { Bookmark, Check, Flag, X, ZoomIn } from 'lucide-react';
@@ -28,6 +29,7 @@ export function QuestionCard({
   onReportQuestion,
   onSelectOption,
 }: QuestionCardProps) {
+  const imageUrl = useMediaUrl(question.image_url, 'question-images');
   const [imageZoomed, setImageZoomed] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const showInstant = instantSolution && selectedIndex !== null;
@@ -83,14 +85,14 @@ export function QuestionCard({
 
         <MarkdownMath content={question.question_text} />
 
-        {question.image_url && (
+        {imageUrl && (
           <button
             type="button"
             onClick={() => setImageZoomed(true)}
             className="interactive-control block w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2"
           >
             <img
-              src={question.image_url}
+              src={imageUrl}
               alt={`Diagram for Question ${questionNumber}`}
               className="mx-auto max-h-56 w-auto object-contain"
             />
@@ -177,7 +179,7 @@ export function QuestionCard({
         </div>
       )}
 
-      {imageZoomed && question.image_url && (
+      {imageZoomed && imageUrl && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
           onClick={() => setImageZoomed(false)}
@@ -190,7 +192,7 @@ export function QuestionCard({
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
           <img
-            src={question.image_url}
+            src={imageUrl}
             alt="Zoomed diagram"
             className="max-h-[85dvh] max-w-full rounded-lg object-contain"
           />

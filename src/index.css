@@ -353,3 +353,8 @@ button[aria-pressed='true'] .exam-subject .subject-icon { background: currentCol
 @media (max-width: 27rem) {
   .exam-subject { flex-direction: column; gap: .15rem; }
 }
+
+.account-gate { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
+.account-gate h1 { font-size: 1.5rem; font-weight: 700; }
+.account-gate button, .account-gate input { min-height: 44px; margin: .5rem .5rem .5rem 0; padding: .5rem 1rem; border: 1px solid var(--border-strong); border-radius: .5rem; }
+.account-gate label { display: grid; }

@@ -77,6 +77,14 @@ function TestSession() {
   const [remainingSec, setRemainingSec] = useState(0);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => new Set());
 
+  const [bookmarkError, setBookmarkError] = useState('');
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  const attemptId = useRef(crypto.randomUUID());
+  const savingAttempt = useRef(false);
   const startedAtRef = useRef<number>(Date.now());
   const totalDurationRef = useRef<number>(0);
 
@@ -89,16 +97,19 @@ function TestSession() {
       const durationSec =
         mode === 'full_pyq' ? 180 * 60 : Math.max(60, loadedQuestions.length * 60);
       totalDurationRef.current = durationSec;
+      attemptId.current = crypto.randomUUID();
 
       try {
         const saved = sessionStorage.getItem(sessionKey);
         if (saved) {
           const parsed = JSON.parse(saved) as {
+            attemptId?: ReturnType<typeof crypto.randomUUID>;
             startedAt: number;
             responses: TestResponseMap;
             currentIndex: number;
           };
           if (parsed.startedAt && parsed.responses) {
+            if (parsed.attemptId) attemptId.current = parsed.attemptId;
             startedAtRef.current = parsed.startedAt;
             setResponses(parsed.responses);
             setCurrentIndex(
@@ -185,6 +196,7 @@ function TestSession() {
       sessionStorage.setItem(
         sessionKey,
         JSON.stringify({
+          attemptId: attemptId.current,
           startedAt: startedAtRef.current,
           responses,
           currentIndex,
@@ -196,21 +208,17 @@ function TestSession() {
   }, [loading, submitted, questions.length, sessionKey, responses, currentIndex]);
 
   const finalizeSubmit = useCallback(async () => {
-    if (submitted || questions.length === 0) return;
+    if (savingAttempt.current || (submitted && !syncWarning) || questions.length === 0) return;
+    savingAttempt.current = true;
+    setSyncWarning(null);
     setSubmitConfirmOpen(false);
     setPaletteOpen(false);
-    const elapsed = Math.max(
+    const elapsed = submitted ? timeTakenSec : Math.max(
       1,
       Math.min(totalDurationRef.current, Math.floor((Date.now() - startedAtRef.current) / 1000)),
     );
     setTimeTakenSec(elapsed);
     setSubmitted(true);
-    try {
-      sessionStorage.removeItem(sessionKey);
-    } catch {
-      // ignore
-    }
-
     const wrongQuestionIds: string[] = [];
     let correctCount = 0;
     let wrongCount = 0;
@@ -230,6 +238,7 @@ function TestSession() {
     const accuracy = attempted > 0 ? Number(((correctCount / attempted) * 100).toFixed(2)) : 0;
 
     const saved = await saveTestAttempt({
+      attemptId: attemptId.current,
       userId: user?.id ?? null,
       mode,
       referenceId,
@@ -251,7 +260,14 @@ function TestSession() {
         ]),
       ) as TestResponseMap,
       wrongQuestionIds,
-    });
+    }).catch(() => ({ syncedToCloud: false }));
+    savingAttempt.current = false;
+    if (!active.current) return;
+    if (!saved.syncedToCloud) {
+      setSyncWarning('Your result could not be saved to your account.');
+      return;
+    }
+    try { sessionStorage.removeItem(sessionKey); } catch { /* Optional browser storage. */ }
 
     await recordDailyStudyActivity(user?.id ?? null, correctCount + wrongCount).catch(() => {});
 
@@ -263,12 +279,7 @@ function TestSession() {
       });
     }
 
-    if (user?.id && !saved.syncedToCloud) {
-      setSyncWarning(
-        'Saved locally on this device — cloud sync failed. Check your connection before clearing browser data.',
-      );
-    }
-  }, [submitted, questions, sessionKey, responses, user?.id, mode, referenceId]);
+  }, [submitted, timeTakenSec, syncWarning, questions, sessionKey, responses, user?.id, mode, referenceId]);
 
   // Wall-clock resilient countdown timer (auto-submits directly on timeout)
   useEffect(() => {
@@ -372,7 +383,10 @@ function TestSession() {
   };
 
   const handleToggleBookmark = async (questionId: string) => {
-    const nextState = await toggleQuestionBookmark(user?.id ?? null, questionId, 'manual');
+    setBookmarkError('');
+    let nextState: boolean;
+    try { nextState = await toggleQuestionBookmark(user?.id ?? null, questionId, 'manual'); }
+    catch { setBookmarkError('Bookmark could not be saved. Select the bookmark again to retry.'); return; }
     setBookmarkedIds((prev) => {
       const next = new Set(prev);
       if (nextState) next.add(questionId);
@@ -441,6 +455,7 @@ function TestSession() {
   if (submitted) {
     return (
       <MobileShell title="Result & Review" showBack>
+        {bookmarkError && <p role="alert">{bookmarkError}</p>}
         <TestResultView
           title={title}
           questions={questions}
@@ -448,9 +463,10 @@ function TestSession() {
           timeTakenSec={timeTakenSec}
           onRetry={handleRetry}
           syncWarning={syncWarning}
+          onRetrySave={finalizeSubmit}
           bookmarkedIds={bookmarkedIds}
           onToggleBookmark={handleToggleBookmark}
-          onReportQuestion={handleReportQuestion}
+          onReportQuestion={user ? handleReportQuestion : undefined}
         />
       </MobileShell>
     );
@@ -544,6 +560,7 @@ function TestSession() {
       {/* Split-Pane Exam Workstation on Desktop, Single-Column on Mobile */}
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_310px] lg:gap-6 lg:pb-10">
         <main className="min-w-0 flex flex-col">
+          {bookmarkError && <p role="alert">{bookmarkError}</p>}
           {currentQuestion && (
             <QuestionCard
               question={currentQuestion}
@@ -552,8 +569,8 @@ function TestSession() {
               instantSolution={instantSolution}
               bookmarked={bookmarkedIds.has(currentQuestion.id)}
               onToggleBookmark={() => handleToggleBookmark(currentQuestion.id)}
-              onReportQuestion={(reason, details) =>
-                handleReportQuestion(currentQuestion.id, reason, details)
+              onReportQuestion={user ? (reason, details) =>
+                handleReportQuestion(currentQuestion.id, reason, details) : undefined
               }
               onSelectOption={handleSelectOption}
             />

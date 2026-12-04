@@ -22,6 +22,7 @@ interface TestResultViewProps {
   retryLabel?: string;
   backTo?: string;
   backLabel?: string;
+  onRetrySave?: () => void;
   syncWarning?: string | null;
   bookmarkedIds?: Set<string>;
   onToggleBookmark?: (questionId: string) => void;
@@ -45,6 +46,7 @@ export function TestResultView({
   backTo = '/tests',
   backLabel = 'Back to tests',
   syncWarning = null,
+  onRetrySave,
   bookmarkedIds,
   onToggleBookmark,
   onReportQuestion,
@@ -72,6 +74,7 @@ export function TestResultView({
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{syncWarning}</span>
+          <button type="button" onClick={onRetrySave} className="study-up">Retry save</button>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { App } from '../../App';
@@ -51,10 +51,23 @@ function renderWithProviders(initialEntry: string) {
 }
 
 describe('AIR Portal End-to-End Integration Flows', () => {
+  beforeAll(async () => {
+    // Build the bundled fixtures before measuring UI updates on a cold checkout.
+    await Promise.all([import('virtual:study-catalog'), import('../../lib/demoData')]);
+  }, 30_000);
   beforeEach(() => {
+    vi.stubEnv('VITE_ENABLE_DEMO_ROLES', 'true');
     localStorage.clear();
     sessionStorage.clear();
     document.documentElement.classList.remove('dark');
+  });
+
+  it('keeps an unconfigured installation signed out even with a saved demo admin role', async () => {
+    vi.stubEnv('VITE_ENABLE_DEMO_ROLES', 'false');
+    localStorage.setItem('neet_portal_demo_role', 'admin');
+    renderWithProviders('/admin');
+    expect(await screen.findByText('Admin Access Required')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Enable Demo Admin Role' })).toBeNull();
   });
 
   it('opens a chapter from Home in two taps and preserves the theme control', async () => {

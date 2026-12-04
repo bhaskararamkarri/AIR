@@ -69,7 +69,7 @@ npm install
 
 ### 2. Configure Environment (Optional for Demo Mode)
 
-The app runs in **Local Demo Mode** automatically if Supabase credentials are not configured. To connect your own Supabase project:
+Without Supabase credentials, visitors can browse the bundled study material and practise locally. To use the development-only demo role switcher, set `VITE_ENABLE_DEMO_ROLES=true` when running the dev server without Supabase. Production login requires Supabase.
 
 1. Copy `.env.example` to `.env`:
    ```bash
@@ -81,6 +81,8 @@ The app runs in **Local Demo Mode** automatically if Supabase credentials are no
    VITE_SUPABASE_ANON_KEY=your-anon-key-here
    ```
 3. Run [`supabase/schema.sql`](supabase/schema.sql) followed by [`supabase/seed.sql`](supabase/seed.sql) in the Supabase SQL Editor to create tables, RLS policies, RPCs, and seed the 79 NCERT chapters and PYQs.
+
+For an existing installation, use the [role migration](supabase/migrations/20261203185415_air_login_roles.sql) and the [account access rollout instructions](docs/role-based-access.md#rollout-and-operation). The migration and frontend belong in the same release.
 
 ### 3. Run Locally
 

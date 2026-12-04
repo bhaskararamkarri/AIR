@@ -415,6 +415,7 @@ export async function saveTestAttempt(params: {
   timeTakenSec: number;
   responses: TestResponseMap;
   wrongQuestionIds?: string[];
+  attemptId?: string;
 }): Promise<SavedTestAttempt> {
   if (params.wrongQuestionIds && params.wrongQuestionIds.length > 0) {
     await recordMistakeBookmarks(params.userId, params.wrongQuestionIds).catch(() => {
@@ -423,7 +424,7 @@ export async function saveTestAttempt(params: {
   }
 
   const localAttempt: TestAttempt = {
-    id: crypto.randomUUID(),
+    id: params.attemptId ?? crypto.randomUUID(),
     user_id: params.userId ?? 'guest',
     mode: params.mode,
     reference_id: params.referenceId,
@@ -443,6 +444,7 @@ export async function saveTestAttempt(params: {
   const { data, error } = await supabase
     .from('test_attempts')
     .insert({
+      id: localAttempt.id,
       user_id: params.userId,
       mode: params.mode,
       reference_id: params.referenceId,
@@ -455,8 +457,12 @@ export async function saveTestAttempt(params: {
     .select('*')
     .single();
 
+  if (error?.code === '23505') {
+    const existing = await supabase.from('test_attempts').select('*').eq('id', localAttempt.id)
+      .eq('user_id', params.userId).single();
+    if (existing.data) return { ...(existing.data as TestAttempt), syncedToCloud: true };
+  }
   if (error) {
-    saveGuestAttempt(localAttempt);
     return {
       ...localAttempt,
       syncedToCloud: false,
@@ -485,7 +491,7 @@ function loadGuestAttempts(): TestAttempt[] {
     const raw = localStorage.getItem(GUEST_ATTEMPTS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as TestAttempt[]) : [];
+    return Array.isArray(parsed) ? (parsed as TestAttempt[]).filter(row => row.user_id === 'guest') : [];
   } catch {
     return [];
   }
@@ -723,6 +729,7 @@ export async function submitQuestionReport(input: {
     return;
   }
 
+  if (!input.userId) throw new Error('Sign in to report a question.');
   const { error } = await supabase.from('question_reports').insert({
     user_id: input.userId,
     question_id: input.questionId,
@@ -1119,8 +1126,7 @@ async function uploadBucketAsset(
     .upload(filePath, file, { upsert: true });
   if (uploadError) throw uploadError;
 
-  const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
-  return data.publicUrl;
+  return 'storage://' + bucket + '/' + filePath;
 }
 
 export async function bulkInsertQuestions(

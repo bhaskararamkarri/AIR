@@ -1,3 +1,4 @@
+import { useMediaUrl } from '../../lib/useMediaUrl';
 import { ExternalLink, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 
@@ -10,14 +11,15 @@ interface StaticMindmapCanvasProps {
 
 export function StaticMindmapCanvas({
   type,
-  fileUrl,
+  fileUrl: reference,
   title,
   heightClass = 'h-[360px] sm:h-[480px]',
 }: StaticMindmapCanvasProps) {
+  const fileUrl = useMediaUrl(reference, 'mindmaps', type);
   if (!fileUrl) {
     return (
       <div className="rounded-lg border border-[var(--semantic-warn)]/40 bg-[var(--semantic-warn-soft)] p-4 text-xs text-[var(--semantic-warn)]">
-        No file URL attached to this mindmap
+        Mindmap file unavailable
       </div>
     );
   }
