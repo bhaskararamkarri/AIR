@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/chapter-slides.mjs": {
+      "includeFiles": "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"
+    }
+  },
   "rewrites": [
     {
       "source": "/auth/callback",
@@ -33,7 +38,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!assets/|fonts/|subject-icons/|\\.well-known/|[^/]+\\.[^/]+$).+)",
+      "source": "/((?!api/|assets/|fonts/|subject-icons/|\\.well-known/|[^/]+\\.[^/]+$).+)",
       "destination": "/index.html"
     }
   ],

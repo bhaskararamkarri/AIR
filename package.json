@@ -17,8 +17,11 @@
     "cmdk": "^1.1.1",
     "katex": "^0.16.25",
     "lucide-react": "^1.85.0",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-to-string": "^4.0.0",
     "mermaid": "^11.12.0",
     "motion": "^14.14.0",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
@@ -26,9 +29,7 @@
     "react-zoom-pan-pinch": "^4.0.0",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0",
-    "mdast-util-from-markdown": "^2.1.0",
-    "mdast-util-to-string": "^4.0.0"
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.11",
@@ -42,7 +43,7 @@
     "tailwindcss": "^4.1.11",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^3.1.4",
-    "vite-node": "^3.2.4"
+    "vite-node": "^3.2.4",
+    "vitest": "^3.1.4"
   }
 }
