@@ -87,6 +87,17 @@ Without Supabase credentials, visitors can browse the bundled study material and
 
 For an existing installation, use the [role migration](supabase/migrations/20261203185415_air_login_roles.sql) and the [account access rollout instructions](docs/role-based-access.md#rollout-and-operation). The migration and frontend belong in the same release.
 
+### Chapter slides
+
+After the base schema and role migration, apply [the chapter slides migration](supabase/migrations/20261206180000_chapter_slides.sql) in each Supabase environment. It creates a private `chapter-slides` bucket and an optional attachment record for each chapter. Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only Vercel environment variable for that same Supabase project. The function also uses the existing Supabase URL and anonymous key. Redeploy after configuring environment variables.
+
+1. Sign in as an admin, open **Admin → Chapters**, and edit an existing chapter. Save a new chapter before attaching its first PDF.
+2. Under **Chapter Slides (PDF)**, choose a PDF up to 25 MiB, check the preview, and save. Enable downloads before saving if students should see a download button. The server checks the actual PDF and counts its pages before replacing the previous version.
+3. Sign in as a student, open the published chapter, and choose **Slides**. Move a few pages, return Home, and use **Continue studying** to reopen the same slide. Progress is saved per account and chapter in the current browser.
+4. To replace a deck, select another PDF in the same field. To remove it, use the delete control and confirm. A chapter without a deck shows “Slides for this chapter are coming soon.”
+
+Run `node --test scripts/verify-chapter-slides.mjs` for the isolated HTTP lifecycle check. For a deployment smoke test, upload a small PDF to a draft chapter, preview it as an admin, then publish and open it as a student at phone width. Test the server endpoint through Vercel or `vercel dev`. Plain Vite serves the frontend only. Download visibility controls the in-app button. A browser displaying a PDF necessarily receives its contents.
+
 ### 3. Run Locally
 
 ```bash

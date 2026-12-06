@@ -18,7 +18,7 @@ import { TestResultView } from '../components/cbt/TestResultView';
 import { MobileShell } from '../components/layout/MobileShell';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
 import { useAuth } from '../contexts/AuthContext';
-import { lessonHref } from '../lib/catalogModel';
+import { lastReadHref } from '../lib/api';
 import { computeStreakMetrics, computeStudentPerformance } from '../lib/analytics';
 import {
   getLastReadChapter,
@@ -299,15 +299,13 @@ export function ProfilePage() {
           className="study-row study-list"
           to={
             recent
-              ? recent.lesson
-                ? lessonHref(recent.slug, recent.lesson, recent.topic)
-                : '/chapter/' + recent.slug
+              ? lastReadHref(recent)
               : '/subjects/all'
           }
         >
           <span>
             <strong>{recent ? 'Continue studying' : 'Choose a subject'}</strong>
-            {recent && <small>{recent.title}</small>}
+            {recent && <small>{recent.title}{recent.slide && ' · Slide ' + recent.slide}</small>}
           </span>
           <ChevronRight size={18} />
         </Link>

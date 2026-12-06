@@ -1,5 +1,5 @@
 import { SubjectIcon } from './SubjectIcon';
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Presentation, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { type CatalogChapter, searchCatalog, subjects } from '../../lib/catalogModel';
@@ -154,10 +154,11 @@ export function StudyPicker({
                     <small>{ch.question_count} questions</small>
                   ) : progress[ch.id] && progress[ch.id] !== 'unread' ? (
                     <small>{progress[ch.id]}</small>
-                  ) : !ch.has_synopsis && !ch.question_count && !ch.mindmap_count ? (
+                  ) : !ch.has_slides && !ch.has_synopsis && !ch.question_count && !ch.mindmap_count ? (
                     <small>Material coming soon</small>
                   ) : null}
                 </span>
+                {!practice && ch.has_slides && <Presentation size={16} role="img" aria-label="Slides available" />}
                 {(ch.slug === 'cell-the-unit-of-life' || ch.slug === 'microbes-in-human-welfare') && (
                   <i className="chapter-art" aria-hidden><SubjectIcon subject="cells" /></i>
                 )}

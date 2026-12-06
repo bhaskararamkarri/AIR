@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { MobileShell } from '../components/layout/MobileShell';
 import { LessonReader } from '../components/portal/LessonReader';
+import { ChapterSlides } from '../components/portal/ChapterSlides';
 import { MindmapViewer } from '../components/portal/MindmapViewer';
 import { PracticeSetup } from '../components/portal/PracticeSetup';
 import { SynopsisViewer } from '../components/portal/SynopsisViewer';
@@ -59,8 +60,9 @@ export function ChapterWorkspacePage() {
     [data, slug],
   );
   const selected = params.get('lesson');
+  const viewingSlides = params.get('view') === 'slides';
   useEffect(() => {
-    if (!chapter || chapter.slug !== slug) return;
+    if (!chapter || chapter.slug !== slug || viewingSlides) return;
     const lesson = lessons.find((l) => l.id === selected);
     setLastReadChapter(
       {
@@ -72,7 +74,7 @@ export function ChapterWorkspacePage() {
       },
       user?.id,
     );
-  }, [chapter, slug, lessons, selected, hash, user?.id]);
+  }, [chapter, slug, lessons, selected, hash, user?.id, viewingSlides]);
   if (error)
     return (
       <MobileShell title="Study" showBack upTo="/subjects/all">
@@ -127,7 +129,7 @@ export function ChapterWorkspacePage() {
           <h1 className="study-title">{chapter.title}</h1>
         </header>
         <nav className="study-tabs" aria-label="Chapter sections">
-          {['contents', 'revision', 'practice'].map((key) => (
+          {['contents', 'revision', 'slides', 'practice'].map((key) => (
             <Link
               key={key}
               aria-current={key === tab ? 'page' : undefined}
@@ -146,7 +148,11 @@ export function ChapterWorkspacePage() {
             </Link>
           ))}
         </nav>
-        {tab === 'practice' ? (
+        {viewingSlides ? (
+          <ChapterSlides key={chapter.id + ':' + (user?.id ?? '')} chapterId={chapter.id}
+            slug={slug} title={chapter.title} subject={chapter.subject}
+            userId={user?.id} accent={'var(--' + chapter.subject + '-ink)'} />
+        ) : tab === 'practice' ? (
           <PracticeSetup chapter={chapter} questions={data.questions} />
         ) : tab === 'revision' ? (
           <section className="study-section">

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { SlidesField } from './SlidesField';
 import { Check, Edit3, Eye, EyeOff, Plus } from 'lucide-react';
 import { slugifyTitle, toggleChapterPublish, upsertChapter } from '../../lib/api';
 import {
@@ -219,6 +220,8 @@ export function ChaptersManager({ chapters, onRefresh }: ChaptersManagerProps) {
           {saving ? 'Saving' : editingId ? 'Update chapter' : 'Create chapter'}
         </button>
       </form>
+
+      {editingId && <SlidesField key={editingId} chapterId={editingId} />}
 
       <div className="space-y-3">
         <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">

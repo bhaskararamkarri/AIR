@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
-import { QUESTIONS_PER_SUBJECT } from './catalogModel';
+import { lessonHref, QUESTIONS_PER_SUBJECT } from './catalogModel';
 import { toLocalDateKey } from './analytics';
 import type { ValidatedQuestionItem } from './pyqValidator';
 import type {
@@ -40,10 +40,17 @@ function getDemoModule() {
 
 export interface LastReadChapter {
   slug: string;
+  slide?: number;
   lesson?: string;
   topic?: string;
   title: string;
   subject: Subject;
+}
+
+export function lastReadHref(chapter: LastReadChapter): string {
+  if (chapter.slide) return '/chapter/' + chapter.slug + '?view=slides';
+  if (chapter.lesson) return lessonHref(chapter.slug, chapter.lesson, chapter.topic);
+  return '/chapter/' + chapter.slug;
 }
 
 export interface SavedTestAttempt extends TestAttempt {

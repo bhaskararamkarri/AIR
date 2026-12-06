@@ -3,6 +3,7 @@ import type { LessonSummary } from './outline';
 import { SUBJECT_META } from '../types/database';
 
 export interface CatalogChapter extends ChapterWithCounts {
+  has_slides?: boolean;
   lessons: LessonSummary[];
   years: Record<number, number>;
   paper_sections?: Record<number, Partial<Record<Subject, number>>>;

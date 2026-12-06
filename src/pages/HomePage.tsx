@@ -6,9 +6,8 @@ import { MobileShell } from '../components/layout/MobileShell';
 import { StudyPicker } from '../components/portal/StudyPicker';
 import { useCatalog } from '../lib/catalog';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
-import { getLastReadChapter } from '../lib/api';
+import { getLastReadChapter, lastReadHref } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
-import { lessonHref } from '../lib/catalogModel';
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
@@ -51,16 +50,12 @@ export function HomePage() {
             <div className="study-list">
               <Link
                 className="study-row"
-                to={
-                  recent.lesson
-                    ? lessonHref(recent.slug, recent.lesson, recent.topic)
-                    : '/chapter/' + recent.slug
-                }
+                to={lastReadHref(recent)}
               >
                 <SubjectIcon subject={recent.subject} />
                 <span>
                   <strong>{recent.title}</strong>
-                  <small>{SUBJECT_META[recent.subject]?.label ?? recent.subject}</small>
+                  <small>{SUBJECT_META[recent.subject]?.label ?? recent.subject}{recent.slide && ' · Slide ' + recent.slide}</small>
                 </span>
                 <ArrowRight size={18} />
               </Link>

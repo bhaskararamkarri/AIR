@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { CatalogChapter } from './catalogModel';
+import { listSlideChapterIds } from './chapterSlides';
 
 export async function loadCatalog(): Promise<CatalogChapter[]> {
   if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase.rpc('get_study_catalog');
+    const [{ data, error }, slideIds] = await Promise.all([
+      supabase.rpc('get_study_catalog'),
+      listSlideChapterIds().catch(() => new Set<string>()),
+    ]);
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []).map((chapter: CatalogChapter) => ({
+      ...chapter, has_slides: slideIds.has(chapter.id),
+    }));
   }
   if (localStorage.getItem('neet_portal_demo_store_v10')) {
     const [{ buildDemoCatalog }, { loadDemoStore }] = await Promise.all([

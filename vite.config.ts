@@ -1,4 +1,7 @@
 import { defineConfig } from 'vitest/config';
+import { cpSync } from 'node:fs';
+import { resolve } from 'node:path';
+import pdfPackage from 'pdfjs-dist/package.json' with { type: 'json' };
 import { INITIAL_DEMO_STORE } from './src/lib/demoData';
 import { buildDemoCatalog } from './src/lib/demoCatalog';
 import react from '@vitejs/plugin-react';
@@ -8,6 +11,16 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'local-pdf-resources',
+      apply: 'build',
+      writeBundle(options) {
+        for (const folder of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
+          cpSync(resolve('node_modules/pdfjs-dist', folder),
+            resolve(options.dir!, 'assets', 'pdfjs-' + pdfPackage.version, folder), { recursive: true });
+        }
+      },
+    },
     {
       name: 'study-catalog',
       resolveId(id) {
@@ -24,6 +37,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('pdfjs-dist/build/pdf.mjs')) return 'pdf-engine';
             if (id.includes('@supabase')) return 'vendor-supabase';
             if (id.includes('motion') || id.includes('@radix-ui') || id.includes('cmdk'))
               return 'vendor-ui';

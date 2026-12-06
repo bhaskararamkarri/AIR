@@ -118,6 +118,8 @@ describe('AIR Portal End-to-End Integration Flows', () => {
 
   it('keeps revision cards, maps, progress and practice accessible from chapter contents', async () => {
     renderWithProviders('/chapter/biotechnology-principles-and-processes');
+    fireEvent.click(await screen.findByRole('link', { name: 'Slides' }));
+    expect(await screen.findByText('Slides for this chapter are coming soon.')).toBeVisible();
     fireEvent.click(await screen.findByRole('link', { name: 'Revision' }));
     fireEvent.click(screen.getByText('Revision cards and common mistakes'));
     expect(await screen.findByText(/2-Minute Revision Capsule/i)).toBeVisible();
