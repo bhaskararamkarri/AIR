@@ -1,3 +1,4 @@
+import { GlassAccordion, GlassAccordionList, GlassAccordionItem, GlassAccordionTrigger, GlassAccordionContent } from '../liquid-glass/glass-accordion';
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -53,14 +54,14 @@ export function LessonReader({
       </h2>
       {hash && !topic && <p role="status">This topic has moved. The full lesson is below.</p>}
       {!!lesson.topics.length && (
-        <details className="study-disclosure">
-          <summary>Topics in this lesson</summary>
+        <GlassAccordion variant="tiles" tempo="quick"><GlassAccordionList><GlassAccordionItem value="topics">
+          <GlassAccordionTrigger>Topics in this lesson</GlassAccordionTrigger><GlassAccordionContent>
           {lesson.topics.map((t) => (
             <Link className="study-row" key={t.id} to={lessonHref(slug, lesson.id, t.id)}>
               {t.label}
             </Link>
           ))}
-        </details>
+        </GlassAccordionContent></GlassAccordionItem></GlassAccordionList></GlassAccordion>
       )}
       <article className="lesson-paper">
         <div className="recall-tools">

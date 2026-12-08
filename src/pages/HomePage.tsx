@@ -1,3 +1,4 @@
+import { GlassBadge } from '../components/liquid-glass/glass-badge';
 import { SubjectIcon } from '../components/portal/SubjectIcon';
 import { SUBJECT_META } from '../types/database';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -25,7 +26,7 @@ export function HomePage() {
               to="/profile"
               className="interactive-control inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1 font-mono text-xs font-medium text-[var(--accent-primary)] tabular-nums hover:border-[var(--border-strong)]"
             >
-              NEET {profile.target_year}
+              <GlassBadge speed={0}>{'NEET ' + profile.target_year}</GlassBadge>
             </Link>
           )}
         </header>

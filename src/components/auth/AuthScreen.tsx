@@ -1,3 +1,5 @@
+import { GlassCard } from '../liquid-glass/glass-card';
+import { GlassButton } from '../liquid-glass/glass-button';
 import { useEffect, useState, type FormEvent } from 'react';
 import { BookOpen, ExternalLink, KeyRound, LogIn, Mail, Moon, Phone, Sun } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -214,7 +216,7 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
   };
 
   const card = (
-    <section
+    <GlassCard role="region" material="clear" tint={0.91}
       aria-label="Account authentication"
       className="surface-card w-full max-w-md rounded-2xl p-6 space-y-5"
     >
@@ -247,7 +249,7 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
       </div>
 
       {/* Google OAuth */}
-      <button
+      <GlassButton material="tinted" size="lg"
         type="button"
         disabled={busy}
         onClick={handleGoogleSignIn}
@@ -272,7 +274,7 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
           />
         </svg>
         <span>Continue with Google</span>
-      </button>
+      </GlassButton>
 
       {embeddedWebView && (
         <div
@@ -547,7 +549,7 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
           )}
         </div>
       )}
-    </section>
+    </GlassCard>
   );
 
   if (variant === 'card') {
@@ -555,7 +557,7 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
   }
 
   return (
-    <main className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center px-4 py-10">
+    <main className="air-glass-shell air-auth-shell min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center px-4 py-10">
       {card}
     </main>
   );

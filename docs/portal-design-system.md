@@ -14,6 +14,7 @@
 - Add new subject artwork through the shared subject icon component and subject tokens. Keep attribution with the assets.
 - Use the student's chosen reading theme everywhere. Put new surface and foreground colors in the theme tokens.
 - Keep formulas and large tables horizontally scrollable inside the reader. Respect reduced motion for navigation, controls, and subject card interactions.
+- Use glass for navigation and interactive controls. Keep lesson passages and timed questions on solid reading surfaces. The copied components retain their [MIT license](../src/components/liquid-glass/LICENSE). [Liquid Glass documentation](https://liquidglass.onemorethink.dev/docs) · [Upstream revision](https://github.com/bilalgursen/liquid-glass/tree/54339a38f2c8df4fd52243ece1e813cc4eeeaa86)
 
 ## Verification
 

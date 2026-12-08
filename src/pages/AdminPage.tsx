@@ -1,3 +1,4 @@
+import { GlassDropdownMenu, GlassDropdownMenuTrigger, GlassDropdownMenuContent, GlassDropdownMenuItem } from '../components/liquid-glass/glass-dropdown-menu';
 import { useCallback, useEffect, useState } from 'react';
 import { m } from 'motion/react';
 import { BookPlus, Database, FileJson, FileText, Network, ShieldAlert } from 'lucide-react';
@@ -190,7 +191,19 @@ export function AdminPage() {
             <button className="study-up" onClick={() => setSelectedId('')}>
               ‹ Chapter directory
             </button>
-            <div className="surface-card grid grid-cols-2 gap-1 rounded-xl p-1 sm:grid-cols-5">
+            {selected && <div className="sm:hidden">
+              <GlassDropdownMenu>
+                <GlassDropdownMenuTrigger className="w-full" aria-label="Choose chapter editor">
+                  {TABS.find(tab => tab.id === activeTab)?.label}
+                </GlassDropdownMenuTrigger>
+                <GlassDropdownMenuContent>
+                  {TABS.map(tab => <GlassDropdownMenuItem key={tab.id} onSelect={() => setActiveTab(tab.id)}>
+                    <tab.icon size={16} aria-hidden /> {tab.label}
+                  </GlassDropdownMenuItem>)}
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
+            </div>}
+            <div className="surface-card hidden gap-1 rounded-xl p-1 sm:grid sm:grid-cols-5">
               {TABS.filter((tab) => selected || tab.id === 'chapters').map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;

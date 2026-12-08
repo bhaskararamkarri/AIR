@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem } from '../liquid-glass/glass-menu';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, BookOpen, Moon, Search, Shield, Sun } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { themeNames, useTheme } from '../../contexts/ThemeContext';
 import { AirBrandMark } from '../shared/AirBrandMark';
 import { BottomNav, PRIMARY_NAV_ITEMS } from './BottomNav';
-import { CommandSpotlight } from './CommandSpotlight';
+const CommandSpotlight = lazy(() => import('./CommandSpotlight').then(module => ({ default: module.CommandSpotlight })));
 
 interface MobileShellProps {
   title?: string;
@@ -28,29 +29,42 @@ export function MobileShell({
 }: MobileShellProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { theme, next, toggleTheme } = useTheme();
+  const { theme, next, toggleTheme, setTheme } = useTheme();
   const ThemeIcon = { light: Sun, dark: Moon, parchment: BookOpen }[next];
   const themeAction = 'Switch to ' + next + ' mode (' + themeNames[next] + ')';
   const { isDemoMode, isAdmin, profile, user } = useAuth();
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const searchOpener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSpotlightOpen((prev) => !prev);
+        if (!spotlightOpen && document.activeElement instanceof HTMLElement) {
+          searchOpener.current = document.activeElement;
+        }
+        setSpotlightOpen(!spotlightOpen);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [spotlightOpen]);
+
+  useEffect(() => {
+    if (spotlightOpen || !searchOpener.current) return;
+    const opener = searchOpener.current;
+    searchOpener.current = null;
+    if (opener.isConnected && document.activeElement === document.body) {
+      opener.focus({ preventScroll: true });
+    }
+  }, [spotlightOpen]);
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:pl-60">
+    <div className="air-glass-shell min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col md:pl-60">
       {/* Desktop Left Navigation Rail */}
       <aside
         aria-label="Desktop Primary Navigation"
-        className="hidden md:flex md:fixed md:inset-y-0 md:left-0 md:z-40 md:w-60 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-card)]"
+        className="air-glass-rail hidden md:flex md:fixed md:inset-y-0 md:left-0 md:z-40 md:w-60 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-card)]"
       >
         <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-4">
           <Link to="/" className="flex items-center gap-2.5" aria-label="AIR Home">
@@ -66,10 +80,10 @@ export function MobileShell({
 
         <nav className="flex-1 space-y-1 px-3 py-3">
           {PRIMARY_NAV_ITEMS.map((item) => {
-            const active = item.match(pathname);
+            const active = item.match(pathname) && !(isAdmin && pathname.startsWith('/admin'));
             const Icon = item.icon;
             return (
-              <NavLink
+              <Link
                 key={item.to}
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
@@ -81,12 +95,12 @@ export function MobileShell({
               >
                 <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{item.label}</span>
-              </NavLink>
+              </Link>
             );
           })}
 
           {isAdmin && (
-            <NavLink
+            <Link
               to="/admin"
               aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
               className={`interactive-control flex h-9 items-center gap-2.5 rounded-lg px-3 text-xs ${
@@ -97,7 +111,7 @@ export function MobileShell({
             >
               <Shield className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>Admin CMS</span>
-            </NavLink>
+            </Link>
           )}
         </nav>
 
@@ -115,16 +129,15 @@ export function MobileShell({
               </span>
             </Link>
           )}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={themeAction}
-            title={themeAction}
-            className="interactive-control flex h-11 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <span>{themeNames[theme]}</span>
-            <ThemeIcon size={17} aria-hidden />
-          </button>
+          <GlassMenu>
+            <GlassMenuTrigger className="w-full" aria-label={'Choose theme: ' + themeNames[theme]}>
+              {themeNames[theme]}
+            </GlassMenuTrigger>
+            <GlassMenuContent side="top">
+              {(['light','dark','parchment'] as const).map(mode =>
+                <GlassMenuItem key={mode} onSelect={() => setTheme(mode)}>{themeNames[mode]}</GlassMenuItem>)}
+            </GlassMenuContent>
+          </GlassMenu>
           {isDemoMode && (
             <p className="flex items-center gap-1.5 px-1 font-mono text-[10px] text-[var(--text-muted)]">
               <span
@@ -138,7 +151,7 @@ export function MobileShell({
       </aside>
 
       {/* Top Sticky Context Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/95">
+      <header className="air-glass-header sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/95">
         <div
           className={`mx-auto flex h-14 ${maxWidthClass} items-center justify-between gap-3 px-4`}
         >
@@ -179,7 +192,10 @@ export function MobileShell({
             )}
             <button
               type="button"
-              onClick={() => setSpotlightOpen(true)}
+              onClick={event => {
+                searchOpener.current = event.currentTarget;
+                setSpotlightOpen(true);
+              }}
               aria-label="Search chapters"
               className="interactive-control flex min-h-11 min-w-11 justify-center items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
@@ -203,7 +219,7 @@ export function MobileShell({
 
       <main
         className={`mx-auto w-full ${maxWidthClass} flex-1 px-4 py-6 ${
-          hideBottomNav ? 'pb-8' : 'pb-24 md:pb-10'
+          hideBottomNav ? 'pb-8' : 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10'
         }`}
       >
         {children}
@@ -220,7 +236,7 @@ export function MobileShell({
       </main>
 
       {!hideBottomNav && <BottomNav />}
-      <CommandSpotlight open={spotlightOpen} onOpenChange={setSpotlightOpen} />
+      {spotlightOpen && <Suspense fallback={null}><CommandSpotlight open onOpenChange={setSpotlightOpen} /></Suspense>}
     </div>
   );
 }

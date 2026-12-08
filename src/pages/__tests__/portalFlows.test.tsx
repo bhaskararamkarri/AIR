@@ -91,11 +91,11 @@ describe('AIR Portal End-to-End Integration Flows', () => {
       (await screen.findAllByRole('button', { name: /Open Spotlight Search|Search chapters/i }))[0],
     );
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByPlaceholderText('Search chapters, topics or papers'), {
+    fireEvent.input(await within(dialog).findByPlaceholderText('Search chapters, topics or papers'), {
       target: { value: 'Thermodynamics' },
     });
     expect(
-      (await within(dialog).findAllByText('Thermodynamics', { selector: 'strong' })).length,
+      (await within(dialog).findAllByText('Thermodynamics', { exact: true })).length,
     ).toBeGreaterThanOrEqual(2);
     expect(within(dialog).getByText('Chapter · Physics / Class 11')).toBeVisible();
     expect(within(dialog).getByText('Chapter · Chemistry / Class 11')).toBeVisible();
@@ -112,7 +112,7 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     fireEvent.click(await screen.findByRole('link', { name: /Class 12/ }));
     expect(screen.getByText(/Semiconductor Electronics/)).toBeVisible();
     expect(screen.queryByText('Motion in a Straight Line')).toBeNull();
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nonexistent' } });
+    fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'nonexistent' } });
     expect(screen.getByText(/No matches for/)).toBeVisible();
   });
 
@@ -125,7 +125,7 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(await screen.findByText(/2-Minute Revision Capsule/i)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Next capsule fact/i }));
     expect(screen.getByText(/^2\/\d+$/)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }));
     fireEvent.click(screen.getByText(/Mind maps \(1\)/));
     expect(await screen.findByTestId('mermaid-mock')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Chapter progress'), { target: { value: 'mastered' } });

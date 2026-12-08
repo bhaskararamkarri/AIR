@@ -1,3 +1,8 @@
+import { GlassPopover, GlassPopoverTrigger, GlassPopoverContent, GlassPopoverTitle, GlassPopoverDescription } from '../liquid-glass/glass-popover';
+import { GlassSelect } from '../liquid-glass/glass-select';
+import { Switch } from '../liquid-glass/controls/Switch';
+import { GlassButton } from '../liquid-glass/glass-button';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Chapter, Question } from '../../types/database';
@@ -11,6 +16,7 @@ export function PracticeSetup({
   questions: Question[];
   year?: number;
 }) {
+  const { theme } = useTheme();
   const [selectedYear, setYear] = useState(year ? String(year) : '');
   const [difficulty, setDifficulty] = useState('');
   const [instant, setInstant] = useState(true);
@@ -31,38 +37,29 @@ export function PracticeSetup({
       <h2>Practice setup</h2>
       <p>{chapter.title}</p>
       <div className="study-fields">
-        <label>
-          Paper year
-          <select value={selectedYear} onChange={(e) => setYear(e.target.value)} disabled={!!year}>
-            <option value="">All years</option>
-            {years.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Difficulty
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-            <option value="">All difficulties</option>
-            {['easy', 'medium', 'hard'].map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GlassSelect label="Paper year" value={selectedYear || 'all'} disabled={!!year}
+          onValueChange={(v) => setYear(v === 'all' ? '' : v ?? '')}
+          options={[{value:'all',label:'All years'}, ...years.map(y => ({value:String(y),label:String(y)}))]} />
+        <GlassSelect label="Difficulty" value={difficulty || 'all'}
+          onValueChange={(v) => setDifficulty(v === 'all' ? '' : v ?? '')}
+          options={[{value:'all',label:'All difficulties'}, ...['Easy','Medium','Hard'].map(label => ({value:label.toLowerCase(),label}))]} />
       </div>
-      <label className="study-row">
-        <span>Show explanations after each answer</span>
-        <input type="checkbox" checked={instant} onChange={(e) => setInstant(e.target.checked)} />
-      </label>
-      <p role="status">
-        {count} questions · {count} min · +4 / −1
-      </p>
+      <Switch label="Show explanations after each answer" checked={instant}
+        onChange={setInstant} theme={theme === 'dark' ? 'dark' : 'light'} />
+      <div className="air-practice-summary">
+        <p role="status">{count} questions · {count} min</p>
+        <GlassPopover tempo="quick">
+          <GlassPopoverTrigger aria-label="How practice is scored">+4 / −1</GlassPopoverTrigger>
+          <GlassPopoverContent>
+            <GlassPopoverTitle>Practice scoring</GlassPopoverTitle>
+            <GlassPopoverDescription>Correct +4 · Incorrect −1 · Unanswered 0</GlassPopoverDescription>
+          </GlassPopoverContent>
+        </GlassPopover>
+      </div>
       {count ? (
-        <Link className="study-primary" to={'/test/chapter_drill/' + chapter.id + '?' + params}>
+        <GlassButton asChild size="lg" material="tinted" className="air-glass-primary"><Link to={'/test/chapter_drill/' + chapter.id + '?' + params}>
           Start practice
-        </Link>
+        </Link></GlassButton>
       ) : (
         <div>
           <p>No questions match these filters.</p>

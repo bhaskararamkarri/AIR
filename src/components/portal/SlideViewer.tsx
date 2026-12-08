@@ -1,3 +1,4 @@
+import { RangeSlider } from '../liquid-glass/controls/RangeSlider';
 import {
   useCallback,
   useEffect,
@@ -331,7 +332,7 @@ export default function SlideViewer({
   const prefetchTaskRef = useRef<RenderTask | null>(null);
   const gestureRef = useRef<ActiveGesture | null>(null);
   const pinchRef = useRef<PinchState | null>(null);
-  const progressScrubRef = useRef(false);
+
 
   const clearSlideCache = useCallback(() => {
     for (const entry of pageCacheRef.current.values()) {
@@ -1421,87 +1422,6 @@ export default function SlideViewer({
     [applyZoom, numPages, zoom]
   );
 
-  const pageFromProgressClientX = useCallback(
-    (clientX: number, el: HTMLElement): number => {
-      if (numPages <= 1) return 1;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0) return currentPage;
-      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-      return Math.min(numPages, Math.max(1, Math.round(1 + ratio * (numPages - 1))));
-    },
-    [currentPage, numPages]
-  );
-
-  const handleProgressPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (numPages < 1) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      progressScrubRef.current = true;
-      try {
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-      } catch {
-        // Ignore
-      }
-      goToPage(pageFromProgressClientX(e.clientX, e.currentTarget));
-    },
-    [goToPage, numPages, pageFromProgressClientX]
-  );
-
-  const handleProgressPointerMove = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (!progressScrubRef.current || numPages < 1) return;
-      goToPage(pageFromProgressClientX(e.clientX, e.currentTarget));
-    },
-    [goToPage, numPages, pageFromProgressClientX]
-  );
-
-  const handleProgressPointerEnd = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!progressScrubRef.current) return;
-    progressScrubRef.current = false;
-    try {
-      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore
-    }
-  }, []);
-
-  const handleProgressKeyDown = useCallback(
-    (e: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (numPages < 1) return;
-      switch (e.key) {
-        case 'ArrowLeft':
-        case 'ArrowDown':
-        case 'PageUp':
-          e.preventDefault();
-          e.stopPropagation();
-          goToPage(currentPage - 1);
-          break;
-        case 'ArrowRight':
-        case 'ArrowUp':
-        case 'PageDown':
-          e.preventDefault();
-          e.stopPropagation();
-          goToPage(currentPage + 1);
-          break;
-        case 'Home':
-          e.preventDefault();
-          e.stopPropagation();
-          goToPage(1);
-          break;
-        case 'End':
-          e.preventDefault();
-          e.stopPropagation();
-          goToPage(numPages);
-          break;
-        default:
-          break;
-      }
-    },
-    [currentPage, goToPage, numPages]
-  );
-
   const box = useMemo(
     () => computeLetterboxSize(stageSize.width, stageSize.height),
     [stageSize.height, stageSize.width]
@@ -1511,9 +1431,6 @@ export default function SlideViewer({
   const slideDisplayH = Math.round((baseSlideSize.height || box.boxH) * zoom);
   const showSkeletonOverlay =
     isDocLoading || (!docError && !slideError && renderedPageNum !== currentPage);
-
-  const progressPercent =
-    numPages <= 0 ? 0 : numPages === 1 ? 100 : ((currentPage - 1) / (numPages - 1)) * 100;
 
   const liveMessage = docError
     ? docError
@@ -1811,28 +1728,9 @@ export default function SlideViewer({
       </div>
 
       <div className="sv-controls">
-        <div
-          className="sv-progress"
-          role="slider"
-          tabIndex={numPages > 0 ? 0 : -1}
-          aria-label="Slide progress"
-          aria-valuemin={1}
-          aria-valuemax={Math.max(1, numPages)}
-          aria-valuenow={currentPage}
-          aria-valuetext={numPages > 0 ? `Slide ${currentPage} of ${numPages}` : 'No slides loaded'}
-          aria-disabled={numPages === 0}
-          onPointerDown={handleProgressPointerDown}
-          onPointerMove={handleProgressPointerMove}
-          onPointerUp={handleProgressPointerEnd}
-          onPointerCancel={handleProgressPointerEnd}
-          onKeyDown={handleProgressKeyDown}
-        >
-          <div className="sv-progress-track">
-            <div className="sv-progress-fill" style={{ width: `${progressPercent}%` }} />
-            {numPages > 0 && (
-              <div className="sv-progress-thumb" style={{ left: `${progressPercent}%` }} />
-            )}
-          </div>
+        <div className="air-slide-slider">
+          {numPages > 1 && <RangeSlider label="Slide progress" min={1} max={numPages} value={currentPage}
+            onChange={goToPage} startIcon="none" endIcon="none" showValue={false} />}
         </div>
 
         <div className="sv-controls-row">

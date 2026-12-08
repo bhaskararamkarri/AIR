@@ -1,3 +1,6 @@
+import { Checkbox } from '../liquid-glass/controls/Checkbox';
+import { GlassActionButton } from '../liquid-glass/glass-action-button';
+import { GlassSlideToConfirm } from '../liquid-glass/glass-slide-to-confirm';
 import {
   Component,
   Suspense,
@@ -8,7 +11,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type FormEvent,
+
   type ReactNode,
 } from 'react';
 import {
@@ -144,7 +147,7 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
   const headingId = useId();
   const fileInputId = useId();
   const fileHintId = useId();
-  const allowDownloadId = useId();
+
   const previewHeadingId = useId();
   const storedPreviewHeadingId = useId();
 
@@ -296,8 +299,7 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
     );
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSubmit = async () => {
     if (!selectedFile || isSaving || isDeleting) return;
 
     setIsSaving(true);
@@ -334,6 +336,7 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
       setErrorMessage(
         getErrorMessage(error, 'Failed to save chapter slides.'),
       );
+      throw error;
     } finally {
       if (isMountedRef.current) {
         setIsSaving(false);
@@ -392,6 +395,7 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
       setErrorMessage(
         getErrorMessage(error, 'Failed to delete chapter slides.'),
       );
+      throw error;
     } finally {
       if (isMountedRef.current) {
         setIsDeleting(false);
@@ -552,14 +556,8 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
                   >
                     Cancel
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleConfirmDelete()}
-                    disabled={isDeleting}
-                    className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
-                  >
-                    {isDeleting ? 'Deleting...' : 'Confirm delete'}
-                  </button>
+                  <GlassSlideToConfirm onConfirm={handleConfirmDelete} pendingLabel="Deleting…"
+                    successLabel="Deleted" shimmer={false}>Slide to delete PDF</GlassSlideToConfirm>
                 </div>
               </div>
             )}
@@ -617,7 +615,7 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
           </p>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit().catch(() => {}); }} className="space-y-4">
           <fieldset
             disabled={isSaving || isDeleting}
             className="space-y-4 disabled:opacity-60"
@@ -719,35 +717,16 @@ export function SlidesField({ chapterId }: { chapterId: string }) {
             )}
 
             <div className="flex items-center gap-2.5">
-              <input
-                id={allowDownloadId}
-                type="checkbox"
-                checked={allowDownload}
-                onChange={(e) => setAllowDownload(e.target.checked)}
-                className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--accent,#2563eb)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,#2563eb)]"
-              />
-              <label
-                htmlFor={allowDownloadId}
-                className="cursor-pointer select-none text-sm"
-              >
-                Allow students to download PDF
-              </label>
+              <Checkbox label="Allow students to download PDF" checked={allowDownload}
+                onChange={setAllowDownload} disabled={isBusy} />
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <button
-                type="submit"
-                disabled={!selectedFile || isBusy}
-                className="rounded-lg bg-[var(--accent,#2563eb)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,#2563eb)]"
-              >
-                {isSaving
-                  ? slide
-                    ? 'Replacing slides...'
-                    : 'Uploading slides...'
-                  : slide
-                    ? 'Replace slides'
-                    : 'Upload slides'}
-              </button>
+              <GlassActionButton onAction={handleSubmit} disabled={!selectedFile || isBusy}
+                resetKey={selectedFile} pendingLabel={slide ? 'Replacing…' : 'Uploading…'}
+                successLabel="Saved" errorLabel="Retry upload">
+                {slide ? 'Replace slides' : 'Upload slides'}
+              </GlassActionButton>
             </div>
           </fieldset>
         </form>

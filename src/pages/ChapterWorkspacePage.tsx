@@ -1,3 +1,4 @@
+import { GlassToaster, toast } from '../components/liquid-glass/glass-toast';
 import { SubjectIcon } from '../components/portal/SubjectIcon';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -111,6 +112,7 @@ export function ChapterWorkspacePage() {
     setSaveError('');
     try {
       await setChapterProgress(user?.id ?? null, chapter.id, next);
+      toast.success('Chapter progress saved');
     } catch {
       setMastery(old);
       setSaveError('Progress could not be saved. Choose a status to retry.');
@@ -121,6 +123,7 @@ export function ChapterWorkspacePage() {
   return (
     <MobileShell title="Study" showBack upTo={parent}>
       <div className="study-page">
+        <GlassToaster gather={false} />
         <Link className="study-up" to={parent}>
           ‹ <SubjectIcon subject={chapter.subject} /> {SUBJECT_META[chapter.subject].label} · Class {chapter.class_level}
         </Link>

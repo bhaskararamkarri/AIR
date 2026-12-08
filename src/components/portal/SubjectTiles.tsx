@@ -1,3 +1,4 @@
+import { GlassCard } from '../liquid-glass/glass-card';
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SUBJECT_META, type Subject } from '../../types/database';
@@ -16,7 +17,8 @@ export function SubjectTiles({
       {subjects.map((key) => {
         const count = counts?.[key];
         return (
-          <Link key={key} to={href(key)} className={'subject-tile subject-' + key}>
+          <GlassCard key={key} material="tinted" className={'air-glass-subject rounded-2xl subject-' + key}>
+          <Link to={href(key)} className="subject-tile">
             <div className="tile-header">
               <span className="tile-symbol">
                 <SubjectIcon subject={key} />
@@ -26,6 +28,7 @@ export function SubjectTiles({
             <strong className="tile-title">{SUBJECT_META[key].label}</strong>
             {count !== undefined && <span className="tile-count">{count} chapters</span>}
           </Link>
+          </GlassCard>
         );
       })}
     </nav>

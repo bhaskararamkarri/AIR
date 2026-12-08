@@ -1,7 +1,8 @@
+import { GlassInput } from '../liquid-glass/glass-input';
 import { SubjectIcon } from './SubjectIcon';
 import { ChevronRight, Presentation, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useEffect, useRef } from 'react';
+
 import { type CatalogChapter, searchCatalog, subjects } from '../../lib/catalogModel';
 import { SUBJECT_META, type Subject } from '../../types/database';
 import { SubjectTiles } from './SubjectTiles';
@@ -17,24 +18,13 @@ export function SearchField({
   label: string;
   focus?: boolean;
 }) {
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focus) input.current?.focus();
-  }, [focus]);
   return (
-    <label className="study-search">
-      <Search size={19} aria-hidden />
-      <input
-        ref={input}
-        type="search"
-        aria-label={label}
-        placeholder={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
+    <GlassInput type="search" aria-label={label} placeholder={label} value={value}
+      onValueChange={onChange} autoFocus={focus} size="lg" className="w-full"
+      start={<Search size={19} aria-hidden />} clearLabel="Clear search field" />
   );
 }
+
 export function StudyPicker({
   rows,
   subject,

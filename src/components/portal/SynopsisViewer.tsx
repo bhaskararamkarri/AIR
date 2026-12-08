@@ -1,3 +1,5 @@
+import { GlassTabs } from '../liquid-glass/glass-tabs';
+import { GlassButtonGroup, GlassButtonGroupItem } from '../liquid-glass/glass-button-group';
 import { useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import {
@@ -53,32 +55,10 @@ export function SynopsisViewer({ synopsis }: SynopsisViewerProps) {
               </span>
             </div>
 
-            <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5">
-              <button
-                type="button"
-                onClick={() => setCapsuleMode('deck')}
-                className={`interactive-control inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium ${
-                  capsuleMode === 'deck'
-                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                <Layers className="h-3 w-3" strokeWidth={1.5} />
-                <span>Deck</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCapsuleMode('grid')}
-                className={`interactive-control inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium ${
-                  capsuleMode === 'grid'
-                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-xs'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                <LayoutGrid className="h-3 w-3" strokeWidth={1.5} />
-                <span>All</span>
-              </button>
-            </div>
+            <GlassTabs<'deck' | 'grid'> aria-label="Revision display" value={capsuleMode}
+              onValueChange={setCapsuleMode} size="lg" options={[
+                {value:'deck',label:'Deck',icon:<Layers />}, {value:'grid',label:'All',icon:<LayoutGrid />},
+              ]} />
           </div>
 
           {capsuleMode === 'deck' ? (
@@ -111,8 +91,8 @@ export function SynopsisViewer({ synopsis }: SynopsisViewerProps) {
                     style={{ width: `${Math.round(((safeIndex + 1) / capsule.length) * 100)}%` }}
                   />
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button
+                <GlassButtonGroup aria-label="Revision facts" size="lg">
+                  <GlassButtonGroupItem
                     type="button"
                     disabled={safeIndex === 0}
                     onClick={() => setCardIndex((i) => Math.max(0, i - 1))}
@@ -120,11 +100,11 @@ export function SynopsisViewer({ synopsis }: SynopsisViewerProps) {
                     className="interactive-control flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] disabled:opacity-35"
                   >
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-                  </button>
+                  </GlassButtonGroupItem>
                   <span className="min-w-[44px] text-center font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                     {safeIndex + 1}/{capsule.length}
                   </span>
-                  <button
+                  <GlassButtonGroupItem
                     type="button"
                     disabled={safeIndex === capsule.length - 1}
                     onClick={() => setCardIndex((i) => Math.min(capsule.length - 1, i + 1))}
@@ -132,8 +112,8 @@ export function SynopsisViewer({ synopsis }: SynopsisViewerProps) {
                     className="interactive-control flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] disabled:opacity-35"
                   >
                     <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                  </button>
-                </div>
+                  </GlassButtonGroupItem>
+                </GlassButtonGroup>
               </div>
             </div>
           ) : (
