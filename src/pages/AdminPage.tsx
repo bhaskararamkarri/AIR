@@ -25,6 +25,7 @@ import { MindmapUploader } from '../components/admin/MindmapUploader';
 import { QuestionBankManager } from '../components/admin/QuestionBankManager';
 import { SynopsisUploader } from '../components/admin/SynopsisUploader';
 import { MobileShell } from '../components/layout/MobileShell';
+import { AvatarBadge } from '../components/shared/AvatarBadge';
 import {
   GlassDropdownMenu,
   GlassDropdownMenuContent,
@@ -119,7 +120,7 @@ export function AdminPage() {
       setGates(gateMap);
       setReports(reportRows);
       if (!selectedUserId && userRows.length > 0) {
-        setSelectedUserId(userRows[0].user_id);
+        setSelectedUserId(userRows[0].user_id || userRows[0].id);
         setPlanTier(userRows[0].tier);
       }
     } catch (err) {
@@ -217,8 +218,9 @@ export function AdminPage() {
           ? null
           : new Date(Date.now() + planDays * 86_400_000).toISOString();
       await adminSetUserAccess({
-        targetUserId: activeUser.user_id,
+        targetUserId: activeUser.user_id || activeUser.id,
         tier: planTier,
+        daysValid: planTier === 'free' || planDays <= 0 ? null : planDays,
         expiresAt,
         notes: planNotes.trim() || null,
       });
@@ -234,11 +236,17 @@ export function AdminPage() {
   };
 
   const handleSetRole = async (u: AdminUserSummary, role: UserRole) => {
-    if (saving || (user?.id === u.user_id && role !== 'admin')) return;
+    const uid = u.user_id || u.id;
+    if (saving || (user?.id === uid && role !== 'admin')) return;
     setSaving(true);
     setStatusMsg(null);
     try {
-      await adminSetUserAccess({ targetUserId: u.user_id, role });
+      await adminSetUserAccess({
+        targetUserId: uid,
+        role,
+        currentRole: u.role,
+        currentSuspended: u.is_suspended,
+      });
       await refreshAll();
       setStatusMsg(`Set ${u.full_name || u.email || 'user'} role to ${role}`);
     } catch (err) {
@@ -249,13 +257,16 @@ export function AdminPage() {
   };
 
   const handleToggleSuspend = async (u: AdminUserSummary) => {
-    if (saving || user?.id === u.user_id) return;
+    const uid = u.user_id || u.id;
+    if (saving || user?.id === uid) return;
     setSaving(true);
     setStatusMsg(null);
     try {
       await adminSetUserAccess({
-        targetUserId: u.user_id,
+        targetUserId: uid,
         isSuspended: !u.is_suspended,
+        currentRole: u.role,
+        currentSuspended: u.is_suspended,
       });
       await refreshAll();
       setStatusMsg(
@@ -512,19 +523,22 @@ export function AdminPage() {
               />
             </label>
             <div className="study-list">
-              {filteredUsers.map((u) => (
+              {filteredUsers.map((u) => {
+                const uid = u.user_id || u.id;
+                return (
                 <button
-                  key={u.user_id}
+                  key={uid}
                   type="button"
                   onClick={() => {
-                    setSelectedUserId(u.user_id);
+                    setSelectedUserId(uid);
                     setPlanTier(u.tier);
                     setPlanNotes(u.notes ?? '');
                   }}
                   className={`study-row ${
-                    selectedUserId === u.user_id ? 'bg-[var(--accent-soft)]/50' : ''
+                    selectedUserId === uid ? 'bg-[var(--accent-soft)]/50' : ''
                   }`}
                 >
+                  <AvatarBadge src={u.avatar_url} name={u.full_name || u.email} size={34} />
                   <span>
                     <strong>
                       {u.full_name || u.email || u.phone || 'Unnamed aspirant'}
@@ -532,14 +546,15 @@ export function AdminPage() {
                     </strong>
                     <small>
                       {u.email || u.phone || 'No contact'} · {u.role.toUpperCase()} ·{' '}
-                      {u.tier.toUpperCase()} · {u.attempts_count} attempts
+                      {u.tier.toUpperCase()} · {u.attempts_count ?? u.attempt_count ?? 0} attempts
                     </small>
                   </span>
                   <span className="font-mono text-xs font-bold uppercase text-[var(--accent-primary)]">
                     NEET {u.target_year ?? '—'}
                   </span>
                 </button>
-              ))}
+              );
+              })}
               {!filteredUsers.length && (
                 <p className="p-4 text-xs text-[var(--text-muted)]">No matching users found.</p>
               )}

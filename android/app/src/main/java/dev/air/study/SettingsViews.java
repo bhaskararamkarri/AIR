@@ -284,6 +284,10 @@ final class SettingsViews {
         parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
+    private static final String[] TRACK_KEYS = {"class_11", "class_12", "dropper"};
+    private static final String[] TRACK_LABELS = {"Class 11", "Class 12", "Dropper"};
+    private static final int[] DAILY_GOALS = {20, 45, 90, 180};
+
     static void renderAccountIdentityHeader(
             MainActivity app,
             LinearLayout box,
@@ -291,6 +295,10 @@ final class SettingsViews {
             Runnable onSignOut) {
         String rawName = profile.isNull("full_name") ? "" : profile.optString("full_name", "").trim();
         String fullName = rawName.isEmpty() ? "AIR Aspirant" : rawName;
+        String bio = profile.isNull("bio") ? "" : profile.optString("bio", "").trim();
+        String customAvatar = profile.isNull("avatar_url") ? "" : profile.optString("avatar_url", "").trim();
+        String googleAvatar = app.api == null ? "" : app.api.googleAvatarUrl();
+        String activeAvatar = app.resolvedAvatarUrl();
         String role = MainActivity.name(profile.optString("role", "student"));
         String email = app.api.currentUserEmail();
         String phone = app.api.currentUserPhone();
@@ -300,18 +308,60 @@ final class SettingsViews {
 
         LinearLayout idRow = app.rowLayout();
         idRow.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout avatarView = AvatarHelper.makeAvatarView(
+                app, activeAvatar, app.profileInitial(), 54, "Upload profile picture", app::pickProfileAvatar);
+        idRow.addView(avatarView, new LinearLayout.LayoutParams(app.dp(54), app.dp(54)));
+        app.spaceRow(idRow, 12);
+
         LinearLayout nameCol = app.column();
         nameCol.addView(app.text(fullName, 16, app.INK, true));
         nameCol.addView(app.text(subLine, 12, app.MUTED, false));
+        String avatarStatus = !customAvatar.isEmpty()
+                ? "Using uploaded photo"
+                : !googleAvatar.isEmpty() ? "Defaulting to Google photo" : "Initial badge active";
+        nameCol.addView(app.text(avatarStatus, 11, app.BLUE, true));
         idRow.addView(nameCol, new LinearLayout.LayoutParams(0, -2, 1));
 
         TextView editBtn = app.text("Edit", 12, app.BLUE, true);
         editBtn.setPadding(app.dp(12), app.dp(7), app.dp(12), app.dp(7));
         editBtn.setBackground(app.strokeBg(app.ACCENT_SOFT, app.BLUE, 16));
-        editBtn.setContentDescription("Edit display name");
-        LiquidGlass.attachPressSwell(editBtn, true, () -> openEditNameDialog(app, rawName));
+        editBtn.setContentDescription("Edit profile details");
+        LiquidGlass.attachPressSwell(editBtn, true, () -> openEditProfileDialog(app, rawName, bio));
         idRow.addView(editBtn);
         box.addView(idRow);
+
+        if (!bio.isEmpty()) {
+            app.space(box, 6);
+            box.addView(app.text("“" + bio + "”", 12, app.MUTED, false));
+        }
+
+        app.space(box, 10);
+        LinearLayout photoRow = app.rowLayout();
+        TextView uploadBtn = app.text(!customAvatar.isEmpty() ? "Change photo" : "Upload photo", 12, app.CTA_FG, true);
+        uploadBtn.setGravity(Gravity.CENTER);
+        uploadBtn.setPadding(app.dp(10), app.dp(8), app.dp(10), app.dp(8));
+        uploadBtn.setBackground(LiquidGlass.tintedGlassDrawable(app, app.CTA_BG, Color.WHITE, 16));
+        LiquidGlass.attachPressSwell(uploadBtn, true, app::pickProfileAvatar);
+        photoRow.addView(uploadBtn, new LinearLayout.LayoutParams(0, -2, 1));
+
+        app.spaceRow(photoRow, 8);
+        TextView camBtn = app.text("Camera", 12, app.INK, true);
+        camBtn.setGravity(Gravity.CENTER);
+        camBtn.setPadding(app.dp(10), app.dp(8), app.dp(10), app.dp(8));
+        camBtn.setBackground(LiquidGlass.surfaceDrawable(app, app.mode, app.WHITE, app.LINE, 16, 0.65f, false));
+        LiquidGlass.attachPressSwell(camBtn, true, app::captureProfileAvatar);
+        photoRow.addView(camBtn, new LinearLayout.LayoutParams(0, -2, 1));
+
+        if (!customAvatar.isEmpty()) {
+            app.spaceRow(photoRow, 8);
+            TextView rmBtn = app.text(!googleAvatar.isEmpty() ? "Use Google" : "Remove", 12, app.NEG, true);
+            rmBtn.setGravity(Gravity.CENTER);
+            rmBtn.setPadding(app.dp(10), app.dp(8), app.dp(10), app.dp(8));
+            rmBtn.setBackground(LiquidGlass.tintedGlassDrawable(app, app.NEG_SOFT, app.NEG, 16));
+            LiquidGlass.attachPressSwell(rmBtn, true, app::removeProfileAvatar);
+            photoRow.addView(rmBtn, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        box.addView(photoRow, new LinearLayout.LayoutParams(-1, -2));
 
         app.space(box, 10);
         LinearLayout acctActions = app.rowLayout();
@@ -347,11 +397,15 @@ final class SettingsViews {
         acctActions.addView(signOutBtn, new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(acctActions, new LinearLayout.LayoutParams(-1, -2));
 
+        app.space(box, 8);
+        app.listRow(box, "Set / change password", "Update sign-in password directly", R.drawable.ic_manage_accounts, app.BLUE, "", false, false,
+                app::openSetPasswordDialog);
         if (!email.isEmpty()) {
-            app.space(box, 8);
             app.listRow(box, "Send password reset email", email, R.drawable.ic_manage_accounts, app.BLUE, "", false, false,
                     app::sendAccountPasswordReset);
         }
+        app.listRow(box, "Sign out all devices", "Revoke active AIR sessions everywhere", R.drawable.ic_alert, app.NEG, "", false, false,
+                app::signOutAllDevices);
     }
 
     static void renderProfileAccountSection(
@@ -374,7 +428,52 @@ final class SettingsViews {
         box.addView(yrHeader);
         app.space(box, 8);
         renderTargetYearPills(app, box, currentYear, onSaveYear);
-        app.space(box, 10);
+
+        app.space(box, 12);
+        box.addView(app.text("Preparation track", 13, app.MUTED, true));
+        app.space(box, 6);
+        String curTrack = profile.optString("prep_track", "");
+        LinearLayout trackRow = app.rowLayout();
+        for (int i = 0; i < TRACK_KEYS.length; i++) {
+            final String key = TRACK_KEYS[i];
+            boolean sel = key.equals(curTrack);
+            TextView pill = app.text(TRACK_LABELS[i], 12, sel ? app.CTA_FG : app.INK, true);
+            pill.setGravity(Gravity.CENTER);
+            pill.setMinHeight(app.dp(38));
+            pill.setPadding(app.dp(6), app.dp(6), app.dp(6), app.dp(6));
+            pill.setBackground(sel
+                    ? LiquidGlass.tintedGlassDrawable(app, app.CTA_BG, Color.WHITE, 14)
+                    : LiquidGlass.surfaceDrawable(app, app.mode, app.WHITE, app.LINE, 14, 0.72f, false));
+            LiquidGlass.attachPressSwell(pill, true, () -> app.savePrepTrack(key));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) lp.leftMargin = app.dp(8);
+            trackRow.addView(pill, lp);
+        }
+        box.addView(trackRow, new LinearLayout.LayoutParams(-1, -2));
+
+        app.space(box, 12);
+        box.addView(app.text("Daily question goal", 13, app.MUTED, true));
+        app.space(box, 6);
+        int curGoal = Math.max(5, profile.optInt("daily_goal", 45));
+        LinearLayout goalRow = app.rowLayout();
+        for (int i = 0; i < DAILY_GOALS.length; i++) {
+            final int g = DAILY_GOALS[i];
+            boolean sel = g == curGoal;
+            TextView pill = app.mono(g + " Q", 12, sel ? app.CTA_FG : app.INK, true);
+            pill.setGravity(Gravity.CENTER);
+            pill.setMinHeight(app.dp(38));
+            pill.setPadding(app.dp(6), app.dp(6), app.dp(6), app.dp(6));
+            pill.setBackground(sel
+                    ? LiquidGlass.tintedGlassDrawable(app, app.CTA_BG, Color.WHITE, 14)
+                    : LiquidGlass.surfaceDrawable(app, app.mode, app.WHITE, app.LINE, 14, 0.72f, false));
+            LiquidGlass.attachPressSwell(pill, true, () -> app.saveDailyGoal(g));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            if (i > 0) lp.leftMargin = app.dp(8);
+            goalRow.addView(pill, lp);
+        }
+        box.addView(goalRow, new LinearLayout.LayoutParams(-1, -2));
+
+        app.space(box, 12);
         if (app.isAdmin()) {
             app.listRow(box, "Admin Console", "Manage users, plans, syllabus & access controls",
                     R.drawable.ic_shield, app.BLUE, "", false, true, app::admin);
@@ -385,24 +484,38 @@ final class SettingsViews {
     }
 
     static void openEditNameDialog(MainActivity app, String currentName) {
+        String curBio = app.profile == null ? "" : app.profile.optString("bio", "");
+        openEditProfileDialog(app, currentName, curBio);
+    }
+
+    static void openEditProfileDialog(MainActivity app, String currentName, String currentBio) {
         final android.app.Dialog[] ref = new android.app.Dialog[1];
-        final EditText[] input = new EditText[1];
+        final EditText[] nameIn = new EditText[1];
+        final EditText[] bioIn = new EditText[1];
         final TextView[] errTv = new TextView[1];
         final LinearLayout[] saveBtn = new LinearLayout[1];
 
-        ref[0] = GlassControls.showDialog(app, "Edit display name", "Updates how your name appears across Home and Profile.", box -> {
-            input[0] = GlassControls.glassInput(app, box, "Enter your name",
+        ref[0] = GlassControls.showDialog(app, "Edit profile details", "Updates your display name & study mantra across AIR.", box -> {
+            box.addView(app.text("Display name", 12, app.MUTED, true));
+            nameIn[0] = GlassControls.glassInput(app, box, "Enter your name",
                     InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
-            input[0].setText(currentName);
-            input[0].setSelection(currentName.length());
+            nameIn[0].setText(currentName);
+            nameIn[0].setSelection(currentName.length());
+
+            app.space(box, 10);
+            box.addView(app.text("Study bio / mantra (optional)", 12, app.MUTED, true));
+            bioIn[0] = GlassControls.glassInput(app, box, "e.g. AIIMS Delhi 2027 · Stay consistent",
+                    InputType.TYPE_CLASS_TEXT);
+            bioIn[0].setText(currentBio);
 
             errTv[0] = app.text("", 12, app.NEG, true);
             errTv[0].setVisibility(View.GONE);
             box.addView(errTv[0]);
         }, footer -> {
-            saveBtn[0] = LiquidGlass.glassButton(app, footer, "Save name", 0, true, true, () -> {
+            saveBtn[0] = LiquidGlass.glassButton(app, footer, "Save details", 0, true, true, () -> {
                 if (app.profileSaving) return;
-                String trimmed = input[0].getText().toString().trim();
+                String trimmed = nameIn[0].getText().toString().trim();
+                String bioVal = bioIn[0].getText().toString().trim();
                 if (trimmed.isEmpty()) {
                     errTv[0].setText("Enter your display name.");
                     errTv[0].setVisibility(View.VISIBLE);
@@ -410,7 +523,7 @@ final class SettingsViews {
                 }
                 errTv[0].setVisibility(View.GONE);
                 if (saveBtn[0] != null) saveBtn[0].setAlpha(0.55f);
-                app.saveDisplayName(trimmed, () -> {
+                app.saveProfileNameAndBio(trimmed, bioVal, () -> {
                     if (ref[0] != null && ref[0].isShowing()) ref[0].dismiss();
                 }, msg -> {
                     if (saveBtn[0] != null) saveBtn[0].setAlpha(1f);

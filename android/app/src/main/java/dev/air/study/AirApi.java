@@ -26,6 +26,22 @@ class AirApi {
     String currentUserId() { return userId; }
     String currentUserEmail() { return userEmail; }
     String currentUserPhone() { return userPhone; }
+
+    String googleAvatarUrl() {
+        if (userMeta == null) return "";
+        String url = userMeta.isNull("avatar_url") ? "" : userMeta.optString("avatar_url", "").trim();
+        if (url.isEmpty() && !userMeta.isNull("picture")) url = userMeta.optString("picture", "").trim();
+        return url.startsWith("https://") ? url : "";
+    }
+
+    String resolvedAvatarUrl(JSONObject profile) {
+        if (profile != null && !profile.isNull("avatar_url")) {
+            String custom = profile.optString("avatar_url", "").trim();
+            if (!custom.isEmpty()) return custom;
+        }
+        return googleAvatarUrl();
+    }
+
     boolean isTargetYearSelected() {
         return !userMetaLoaded || (userMeta != null
                 && userMeta.optBoolean("target_year_selected", false)
@@ -157,6 +173,18 @@ class AirApi {
         } finally { forget(); }
     }
 
+    void logoutAllDevices() throws Exception {
+        try {
+            if (access != null) call("/auth/v1/logout?scope=global", new JSONObject(), access, null);
+        } finally { forget(); }
+    }
+
+    void updatePassword(String newPassword) throws Exception {
+        if (userId == null || newPassword == null || newPassword.length() < 6)
+            throw new IOException("Password must be at least 6 characters.");
+        callAuth("PUT", "/auth/v1/user", new JSONObject().put("password", newPassword));
+    }
+
     private String accessToken() throws Exception {
         if ((access == null || expires < System.currentTimeMillis() + 30000) && !resume())
             throw new Failure(401, "Please sign in again.");
@@ -199,7 +227,7 @@ class AirApi {
     }
 
     JSONObject profile() throws Exception {
-        JSONArray result = new JSONArray(data("profiles?select=id,role,full_name,target_year&id=eq." + userId, null, null));
+        JSONArray result = new JSONArray(data("profiles?select=id,role,full_name,target_year,avatar_url,bio,prep_track,daily_goal,is_suspended,suspended_reason&id=eq." + userId, null, null));
         JSONObject profile = result.optJSONObject(0);
         if (profile == null || !userId.equals(profile.optString("id")) ||
             !("admin".equals(profile.optString("role")) || "student".equals(profile.optString("role"))))
@@ -219,14 +247,21 @@ class AirApi {
     }
 
     void updateProfile(Integer targetYear, String fullName) throws Exception {
-        if (userId == null) return;
+        JSONObject patch = new JSONObject();
+        if (targetYear != null) patch.put("target_year", targetYear);
+        if (fullName != null) patch.put("full_name", fullName.trim());
+        updateProfileFields(patch);
+    }
+
+    void updateProfileFields(JSONObject patch) throws Exception {
+        if (userId == null || patch == null || patch.length() == 0) return;
         JSONObject metaData = new JSONObject();
-        if (targetYear != null) {
-            metaData.put("target_year", targetYear);
+        if (patch.has("target_year")) {
+            metaData.put("target_year", patch.optInt("target_year"));
             metaData.put("target_year_selected", true);
         }
-        if (fullName != null) {
-            metaData.put("full_name", fullName.trim());
+        if (patch.has("full_name")) {
+            metaData.put("full_name", patch.optString("full_name", "").trim());
         }
         boolean authUpdated = false;
         if (metaData.length() > 0) {
@@ -237,21 +272,54 @@ class AirApi {
                 authUpdated = true;
             }
         }
-        JSONObject patch = new JSONObject();
-        if (targetYear != null) patch.put("target_year", targetYear);
-        if (fullName != null) patch.put("full_name", fullName.trim());
-        if (patch.length() > 0) {
-            try {
-                data("PATCH", "profiles?id=eq." + userId, patch, "return=minimal");
-            } catch (Failure e) {
-                String low = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
-                boolean rlsFallback = e.status == 401 || e.status == 403
-                        || low.contains("row-level security")
-                        || low.contains("permission denied")
-                        || low.contains("infinite recursion");
-                if (!authUpdated || !rlsFallback) throw e;
-            }
+        try {
+            data("PATCH", "profiles?id=eq." + userId, patch, "return=minimal");
+        } catch (Failure e) {
+            String low = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+            boolean rlsFallback = e.status == 401 || e.status == 403
+                    || low.contains("row-level security")
+                    || low.contains("permission denied")
+                    || low.contains("infinite recursion");
+            if (!authUpdated || !rlsFallback) throw e;
         }
+    }
+
+    String uploadAvatarBytes(byte[] jpegBytes) throws Exception {
+        if (userId == null) throw new IOException("Sign in to upload a profile picture.");
+        if (jpegBytes == null || jpegBytes.length == 0) throw new IOException("Empty image data.");
+        String token = accessToken();
+        String path = "/storage/v1/object/avatars/" + userId + "/avatar.jpg";
+        HttpsURLConnection c = (HttpsURLConnection) new URL(BuildConfig.ENDPOINT + path).openConnection();
+        try {
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(25000);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("apikey", BuildConfig.PUBLIC_KEY);
+            c.setRequestProperty("Authorization", "Bearer " + token);
+            c.setRequestProperty("x-upsert", "true");
+            c.setRequestProperty("Content-Type", "image/jpeg");
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(jpegBytes);
+            }
+            int status = c.getResponseCode();
+            if (status < 200 || status >= 300) {
+                throw new Failure(status, "Avatar upload failed (" + status + ").");
+            }
+        } finally {
+            c.disconnect();
+        }
+        String publicUrl = BuildConfig.ENDPOINT + "/storage/v1/object/public/avatars/" + userId + "/avatar.jpg?v=" + System.currentTimeMillis();
+        updateProfileFields(new JSONObject().put("avatar_url", publicUrl));
+        return publicUrl;
+    }
+
+    void removeCustomAvatar() throws Exception {
+        if (userId == null) return;
+        try {
+            call("DELETE", "/storage/v1/object/avatars/" + userId + "/avatar.jpg", null, accessToken(), null);
+        } catch (Exception ignored) {}
+        updateProfileFields(new JSONObject().put("avatar_url", ""));
     }
 
     JSONArray catalog() throws Exception { return new JSONArray(data("rpc/get_study_catalog", new JSONObject(), null)); }

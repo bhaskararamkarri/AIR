@@ -1,11 +1,11 @@
 {
-  "versionCode": 3,
-  "versionName": "0.2.0",
-  "apkUrl": "https://github.com/bhaskararamkarri/AIR/releases/latest",
+  "versionCode": 4,
+  "versionName": "0.3.0",
+  "apkUrl": "https://air-omega.vercel.app/downloads/air-latest.apk",
   "forceUpdate": false,
   "changelog": [
-    "Profile analytics dashboard with Liquid Glass donut & accuracy trend charts",
-    "Post-login NEET target year prompt & Account Settings name editor",
-    "Opentune Liquid Glass themes, 7 accent swatches & customization settings"
+    "Custom profile picture upload with 1:1 circular crop & Google/Gmail default photo",
+    "Extended Account Settings: study mantra/bio, preparation track, daily question goal & security controls",
+    "Live Daily Practice Goal ring on Home & Profile plus Light, Graphite & OLED theme refinements"
   ]
 }

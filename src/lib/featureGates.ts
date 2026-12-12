@@ -71,7 +71,7 @@ export function useFeatureAccess(feature?: FeatureGateKey) {
       }
       try {
         const [{ data: gateRows }, subRes] = await Promise.all([
-          supabase.from('app_feature_gates').select('feature_key,min_tier'),
+          supabase.from('app_feature_gates').select('feature_key,required_tier'),
           user?.id
             ? supabase
                 .from('subscriptions')
@@ -84,7 +84,7 @@ export function useFeatureAccess(feature?: FeatureGateKey) {
         if (Array.isArray(gateRows)) {
           const map = { ...DEFAULT_GATES };
           for (const row of gateRows as FeatureGateConfig[]) {
-            if (row.feature_key in map) map[row.feature_key] = row.min_tier;
+            if (row.feature_key in map) map[row.feature_key] = row.required_tier;
           }
           setGates(map);
         }

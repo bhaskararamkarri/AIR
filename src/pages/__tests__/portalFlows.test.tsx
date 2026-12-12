@@ -202,9 +202,13 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(await screen.findByText('mastered')).toBeInTheDocument();
     subView.unmount();
 
-    renderWithProviders('/profile');
+    renderWithProviders('/profile?tab=settings');
     expect((await screen.findAllByText('1/79')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/1 mastered · 0 revised/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload photo/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Study bio \/ mantra/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '90 Q' }));
+    expect(await screen.findByText(/Daily practice target set to 90 questions\/day/i)).toBeInTheDocument();
   });
 
   it('renders 4 authentic subject tabs in Full PYQ Exam mode', async () => {

@@ -18,6 +18,7 @@ import {
 } from '../components/portal/AnalyticsCharts';
 import { SettingsPanel } from '../components/portal/SettingsPanel';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
+import { AvatarBadge } from '../components/shared/AvatarBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { computeStreakMetrics, computeStudentPerformance } from '../lib/analytics';
 import {
@@ -52,7 +53,7 @@ const MASTERY_LABELS: Record<ChapterProgressStatus, string> = {
 };
 
 export function ProfilePage() {
-  const { user, isDemoMode } = useAuth();
+  const { user, profile, resolvedAvatarUrl, isDemoMode } = useAuth();
   const [searchParams] = useSearchParams();
   const openSettingsTab = searchParams.get('tab') === 'settings';
 
@@ -263,13 +264,89 @@ export function ProfilePage() {
   }
 
   const recent = getLastReadChapter(user?.id);
+  const dailyGoal = profile?.daily_goal ?? 45;
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const todaySolved = attempts
+    .filter((a) => (a.created_at || '').slice(0, 10) === todayKey)
+    .reduce(
+      (sum, a) =>
+        sum + Object.values(a.responses ?? {}).filter((r) => r.selected_index !== null).length,
+      0,
+    );
+  const goalPct = Math.min(100, Math.round((todaySolved / Math.max(dailyGoal, 1)) * 100));
+  const prepLabel =
+    profile?.prep_track === 'class_11'
+      ? 'Class 11'
+      : profile?.prep_track === 'class_12'
+        ? 'Class 12'
+        : profile?.prep_track === 'dropper'
+          ? 'Dropper / Repeater'
+          : '';
 
   return (
     <MobileShell title="Profile" editorialGreeting onRefresh={loadProfileData}>
       <div className="space-y-6">
         {loadError && <ErrorBanner message={loadError} onRetry={loadProfileData} />}
 
-        <h2 className="study-title !text-xl sm:!text-2xl">Your study progress</h2>
+        {/* Student Profile Hero & Daily Goal Ring */}
+        <section className="air-bento-card flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <AvatarBadge
+              src={resolvedAvatarUrl}
+              name={profile?.full_name || user?.email || user?.phone || 'Aspirant'}
+              size={58}
+            />
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="study-title !text-xl sm:!text-2xl truncate">Your study progress</h2>
+                {prepLabel && (
+                  <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-primary)]">
+                    {prepLabel}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {profile?.bio?.trim()
+                  ? profile.bio.trim()
+                  : `NEET ${profile?.target_year ?? 2026} Aspirant · Stay consistent every day`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-14 w-14 items-center justify-center">
+              <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90" aria-hidden="true">
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="22"
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  strokeWidth="5"
+                />
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="22"
+                  fill="none"
+                  stroke="var(--semantic-pos)"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(goalPct / 100) * (2 * Math.PI * 22)} ${2 * Math.PI * 22}`}
+                />
+              </svg>
+              <span className="absolute font-mono text-[11px] font-bold text-[var(--text-primary)] tabular-nums">
+                {goalPct}%
+              </span>
+            </div>
+            <div className="text-xs">
+              <p className="font-bold text-[var(--text-primary)] tabular-nums">
+                {todaySolved}/{dailyGoal} Q
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">Daily practice goal</p>
+            </div>
+          </div>
+        </section>
 
         {error && (
           <p
@@ -723,6 +800,7 @@ export function ProfilePage() {
                 setNotice(null);
                 setError(m);
               }}
+              onCheckUpdates={() => window.dispatchEvent(new CustomEvent('air:check-updates'))}
               onResetDemo={async () => {
                 setAttempts([]);
                 setBookmarks([]);

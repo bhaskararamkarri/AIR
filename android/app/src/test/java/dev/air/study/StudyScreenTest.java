@@ -528,14 +528,20 @@ public class StudyScreenTest {
             @Override java.util.Map<String, String> chapterProgress() { return new java.util.HashMap<>(); }
             @Override java.util.List<String> studyDates() { return new java.util.ArrayList<>(); }
             @Override void updateProfile(Integer yr, String fullName) throws Exception {
+                JSONObject patch = new JSONObject();
+                if (yr != null) patch.put("target_year", yr);
+                if (fullName != null) patch.put("full_name", fullName.trim());
+                updateProfileFields(patch);
+            }
+            @Override void updateProfileFields(JSONObject patch) throws Exception {
                 if (holdNextSave[0]) gate.await(2, java.util.concurrent.TimeUnit.SECONDS);
-                if (yr != null) {
+                if (patch.has("target_year")) {
                     yearCalls[0]++;
-                    lastYear[0] = yr;
+                    lastYear[0] = patch.optInt("target_year");
                     yearSelected[0] = true;
                 }
-                if (fullName != null) {
-                    lastName[0] = fullName.trim();
+                if (patch.has("full_name")) {
+                    lastName[0] = patch.optString("full_name", "").trim();
                 }
             }
             @Override void resetPassword(String email) {}
@@ -588,17 +594,17 @@ public class StudyScreenTest {
         assertEquals(2029, lastYear[0]);
         assertNull("Rapid year saves must never stack Updating banners", find(app.body, "Updating target year…"));
 
-        // Edit display name opens Liquid Glass dialog and syncs header/profile
-        findByContentDesc(app.page, "Edit display name").performClick();
+        // Edit profile details opens Liquid Glass dialog and syncs header/profile
+        findByContentDesc(app.page, "Edit profile details").performClick();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         android.app.Dialog editDlg = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertNotNull(editDlg);
         View editView = editDlg.getWindow().getDecorView();
-        assertNotNull(find(editView, "Edit display name"));
+        assertNotNull(find(editView, "Edit profile details"));
         EditText nameInput = findEdit(editView);
         assertNotNull(nameInput);
         nameInput.setText("Pavan Sai K");
-        clickIn(editView, "Save name");
+        clickIn(editView, "Save details");
         waitFor("Pavan Sai K");
         assertEquals("Pavan Sai K", lastName[0]);
     }
@@ -668,20 +674,20 @@ public class StudyScreenTest {
 
     @Test public void appUpdatesParsesManifestSkipsVersionShowsModalAndSettingsCard() throws Exception {
         waitFor("Sign in to your study desk");
-        assertTrue(AppUpdates.compareSemver("0.3.0", "0.2.0") > 0);
-        assertEquals(0, AppUpdates.compareSemver("0.2.0", "0.2.0"));
+        assertTrue(AppUpdates.compareSemver("0.4.0", "0.3.0") > 0);
+        assertEquals(0, AppUpdates.compareSemver("0.3.0", "0.3.0"));
 
-        String ghRaw = "{\"tag_name\":\"v0.3.0\",\"draft\":false,\"html_url\":\"https://github.com/bhaskararamkarri/AIR/releases/tag/v0.3.0\","
-                + "\"assets\":[{\"browser_download_url\":\"https://github.com/bhaskararamkarri/AIR/releases/download/v0.3.0/air.apk\"}],"
+        String ghRaw = "{\"tag_name\":\"v0.4.0\",\"draft\":false,\"html_url\":\"https://github.com/bhaskararamkarri/AIR/releases/tag/v0.4.0\","
+                + "\"assets\":[{\"browser_download_url\":\"https://github.com/bhaskararamkarri/AIR/releases/download/v0.4.0/air.apk\"}],"
                 + "\"body\":\"- Profile charts\\n- Auto updates\"}";
         AppUpdates.ReleaseInfo ghInfo = AppUpdates.parseGitHubReleaseJson(ghRaw);
         assertNotNull(ghInfo);
-        assertEquals("0.3.0", ghInfo.versionName);
+        assertEquals("0.4.0", ghInfo.versionName);
         assertTrue(ghInfo.apkUrl.endsWith(".apk"));
         assertTrue(AppUpdates.isUpdateAvailable(ghInfo));
 
-        String manifest = "{\"versionCode\":" + (BuildConfig.VERSION_CODE + 1) + ",\"versionName\":\"0.3.0\","
-                + "\"apkUrl\":\"https://air-omega.vercel.app/air-0.3.0.apk\",\"forceUpdate\":false,"
+        String manifest = "{\"versionCode\":" + (BuildConfig.VERSION_CODE + 1) + ",\"versionName\":\"0.4.0\","
+                + "\"apkUrl\":\"https://air-omega.vercel.app/downloads/air-latest.apk\",\"forceUpdate\":false,"
                 + "\"changelog\":[\"Profile analytics dashboard & pie charts\",\"Auto update notifications\"]}";
         AppUpdates.ReleaseInfo parsed = AppUpdates.parseManifestJson(manifest);
         assertNotNull(parsed);
@@ -690,11 +696,11 @@ public class StudyScreenTest {
 
         app.settings();
         waitFor("App version & updates");
-        assertNotNull(find(app.page, "v0.3.0 ready"));
-        assertNotNull(find(app.page, "Update to v0.3.0"));
+        assertNotNull(find(app.page, "v0.4.0 ready"));
+        assertNotNull(find(app.page, "Update to v0.4.0"));
         assertNotNull(find(app.page, "Re-check"));
 
-        click("Update to v0.3.0");
+        click("Update to v0.4.0");
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         android.app.Dialog dlg = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertNotNull(dlg);
@@ -712,7 +718,7 @@ public class StudyScreenTest {
         assertTrue(AppUpdates.isSkipped(app, parsed.versionCode));
 
         AppUpdates.ReleaseInfo forced = new AppUpdates.ReleaseInfo(
-                parsed.versionCode + 1, "0.4.0", parsed.apkUrl, parsed.changelog, true);
+                parsed.versionCode + 1, "0.5.0", parsed.apkUrl, parsed.changelog, true);
         android.app.Dialog fdlg = AppUpdates.showUpdateDialog(app, forced, false);
         assertNull("Forced update must hide Later button", find(fdlg.getWindow().getDecorView(), "Later"));
         fdlg.dismiss();
@@ -826,6 +832,42 @@ public class StudyScreenTest {
         click("Resolve");
         waitFor("Question Reports (1)");
         assertEquals("resolved", resolvedReportStatus[0]);
+    }
+
+    @Test
+    public void avatarResolutionAndExtendedAccountSettingsWorkEndToEnd() throws Exception {
+        JSONObject prof = new JSONObject()
+                .put("id", "u1")
+                .put("role", "student")
+                .put("full_name", "Kavuri Pavan")
+                .put("target_year", 2027)
+                .put("bio", "AIIMS Delhi 2027")
+                .put("prep_track", "dropper")
+                .put("daily_goal", 90);
+        AirApi apiWithGoogle = new AirApi(app) {
+            @Override String googleAvatarUrl() { return "https://lh3.googleusercontent.com/demo-avatar"; }
+            @Override String currentUserId() { return "u1"; }
+            @Override String currentUserEmail() { return "pavan@gmail.com"; }
+        };
+        assertEquals("https://lh3.googleusercontent.com/demo-avatar", apiWithGoogle.resolvedAvatarUrl(prof));
+        prof.put("avatar_url", "https://cdn.example.com/custom.jpg");
+        assertEquals("https://cdn.example.com/custom.jpg", apiWithGoogle.resolvedAvatarUrl(prof));
+
+        app.api = apiWithGoogle;
+        app.profile = prof;
+        app.frame("profile", "Your study progress", "", null);
+        ProfileViews.renderProfile(app, prof, new JSONArray(), java.util.Collections.emptyMap(), new JSONArray(),
+                java.util.Collections.emptyList(), null, () -> {}, s -> {}, ch -> {}, a -> {}, y -> {}, () -> {}, () -> {});
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertNotNull(find(app.page, "Kavuri Pavan"));
+        assertNotNull(find(app.page, "Change photo"));
+        assertNotNull(find(app.page, "Camera"));
+        assertNotNull(find(app.page, "Use Google"));
+        assertNotNull(find(app.page, "Preparation track"));
+        assertNotNull(find(app.page, "Daily question goal"));
+        assertNotNull(find(app.page, "Set / change password"));
+        assertNotNull(find(app.page, "Sign out all devices"));
     }
 
     private void clickIn(View root, String text) {

@@ -19,7 +19,36 @@ import {
   stripOAuthParamsFromUrl,
 } from '../lib/oauthPlatform';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { Profile, UserRole } from '../types/database';
+import type { PrepTrack, Profile, UserRole } from '../types/database';
+
+export interface ProfileUpdates {
+  full_name?: string;
+  target_year?: number;
+  avatar_url?: string;
+  bio?: string;
+  prep_track?: PrepTrack;
+  daily_goal?: number;
+}
+
+export function extractGoogleAvatarUrl(authUser: User | null | undefined): string {
+  const meta = authUser?.user_metadata as Record<string, unknown> | undefined;
+  const candidate =
+    typeof meta?.avatar_url === 'string'
+      ? meta.avatar_url.trim()
+      : typeof meta?.picture === 'string'
+        ? meta.picture.trim()
+        : '';
+  return candidate.startsWith('https://') ? candidate : '';
+}
+
+export function resolveAvatarUrl(
+  profile: Profile | null | undefined,
+  authUser: User | null | undefined,
+): string {
+  const custom = profile?.avatar_url?.trim() ?? '';
+  if (custom) return custom;
+  return extractGoogleAvatarUrl(authUser);
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -29,6 +58,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   needsTargetYearOnboarding: boolean;
   oauthError: string | null;
+  googleAvatarUrl: string;
+  resolvedAvatarUrl: string;
   clearOAuthError: () => void;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, fullName: string) => Promise<void>;
@@ -36,8 +67,12 @@ interface AuthContextValue {
   sendPhoneOtp: (phone: string) => Promise<void>;
   verifyPhoneOtp: (phone: string, token: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
-  updateProfile: (updates: { full_name?: string; target_year?: number }) => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
+  updateProfile: (updates: ProfileUpdates) => Promise<void>;
+  uploadAvatar: (blob: Blob) => Promise<string>;
+  removeAvatar: () => Promise<void>;
   completeTargetYearOnboarding: (targetYear: number, fullName?: string) => Promise<void>;
   setDemoRole: (role: UserRole) => void;
 }
@@ -50,14 +85,24 @@ function getInitialDemoProfile(): Profile {
   let role: UserRole = 'student';
   let fullName = 'NEET Aspirant (Demo)';
   let targetYear = 2026;
+  let avatarUrl = '';
+  let bio = '';
+  let prepTrack: PrepTrack = '';
+  let dailyGoal = 45;
   try {
     const savedRole = localStorage.getItem(DEMO_ROLE_KEY);
     if (savedRole === 'admin' || savedRole === 'student') role = savedRole;
     const raw = localStorage.getItem(DEMO_PROFILE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as { full_name?: string; target_year?: number };
+      const parsed = JSON.parse(raw) as Partial<Profile>;
       if (parsed.full_name) fullName = parsed.full_name;
       if (parsed.target_year) targetYear = parsed.target_year;
+      if (typeof parsed.avatar_url === 'string') avatarUrl = parsed.avatar_url;
+      if (typeof parsed.bio === 'string') bio = parsed.bio;
+      if (parsed.prep_track === 'class_11' || parsed.prep_track === 'class_12' || parsed.prep_track === 'dropper') {
+        prepTrack = parsed.prep_track;
+      }
+      if (typeof parsed.daily_goal === 'number' && parsed.daily_goal >= 5) dailyGoal = parsed.daily_goal;
     }
   } catch {
     // ignore
@@ -67,6 +112,10 @@ function getInitialDemoProfile(): Profile {
     full_name: fullName,
     role,
     target_year: targetYear,
+    avatar_url: avatarUrl,
+    bio,
+    prep_track: prepTrack,
+    daily_goal: dailyGoal,
     created_at: new Date().toISOString(),
   };
 }
@@ -265,13 +314,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
+  const updatePassword = async (newPassword: string) => {
+    if (!supabase) throw new Error('Account sign-in is unavailable on this installation.');
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+  };
+
   const signOut = async () => {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   };
 
-  const updateProfile = async (updates: { full_name?: string; target_year?: number }) => {
+  const signOutEverywhere = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut({ scope: 'global' });
+    if (error) throw error;
+  };
+
+  const updateProfile = async (updates: ProfileUpdates) => {
     if (isDemoMode) {
       setProfile((prev) => {
         const next: Profile = {
@@ -281,7 +342,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           localStorage.setItem(
             DEMO_PROFILE_KEY,
-            JSON.stringify({ full_name: next.full_name, target_year: next.target_year }),
+            JSON.stringify({
+              full_name: next.full_name,
+              target_year: next.target_year,
+              avatar_url: next.avatar_url ?? '',
+              bio: next.bio ?? '',
+              prep_track: next.prep_track ?? '',
+              daily_goal: next.daily_goal ?? 45,
+            }),
           );
         } catch {
           // ignore
@@ -350,6 +418,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const uploadAvatar = async (blob: Blob): Promise<string> => {
+    if (isDemoMode) {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read cropped image.'));
+        reader.readAsDataURL(blob);
+      });
+      await updateProfile({ avatar_url: dataUrl });
+      return dataUrl;
+    }
+
+    if (!supabase || !user || user.id !== profile?.id) {
+      throw new Error('Sign in to upload a profile picture.');
+    }
+
+    const path = `${user.id}/avatar.jpg`;
+    const { error: uploadErr } = await supabase.storage
+      .from('avatars')
+      .upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg', cacheControl: '3600' });
+    if (uploadErr) throw new Error(uploadErr.message || 'Could not upload profile photo.');
+
+    const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+    const cacheBusted = `${data.publicUrl}?v=${Date.now()}`;
+    await updateProfile({ avatar_url: cacheBusted });
+    return cacheBusted;
+  };
+
+  const removeAvatar = async (): Promise<void> => {
+    if (!isDemoMode && supabase && user && user.id === profile?.id) {
+      await supabase.storage.from('avatars').remove([`${user.id}/avatar.jpg`]).catch(() => {});
+    }
+    await updateProfile({ avatar_url: '' });
+  };
+
   const completeTargetYearOnboarding = async (targetYear: number, fullName?: string) => {
     const trimmedName = fullName?.trim();
     await updateProfile({
@@ -372,6 +475,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = profile?.role === 'admin' && (isDemoMode || profile.id === user?.id);
+  const googleAvatarUrl = extractGoogleAvatarUrl(user);
+  const resolvedAvatarUrl = resolveAvatarUrl(profile, user);
   const needsTargetYearOnboarding = Boolean(
     isSupabaseConfigured &&
       !isDemoMode &&
@@ -467,6 +572,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         needsTargetYearOnboarding,
         oauthError,
+        googleAvatarUrl,
+        resolvedAvatarUrl,
         clearOAuthError,
         signInWithEmail,
         signUpWithEmail,
@@ -474,8 +581,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sendPhoneOtp,
         verifyPhoneOtp,
         sendPasswordReset,
+        updatePassword,
         signOut,
+        signOutEverywhere,
         updateProfile,
+        uploadAvatar,
+        removeAvatar,
         completeTargetYearOnboarding,
         setDemoRole,
       }}

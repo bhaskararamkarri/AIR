@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session, User } from '@supabase/supabase-js';
 import { AuthGate, OAuthReturnRouter } from '../../../App';
-import { AuthProvider } from '../../../contexts/AuthContext';
+import { AuthProvider, resolveAvatarUrl } from '../../../contexts/AuthContext';
 import { ThemeProvider } from '../../../contexts/ThemeContext';
 import { normalizePhoneNumber } from '../AuthScreen';
 
@@ -402,5 +402,18 @@ describe('AIR Authentication Gate, Providers & Target Year Onboarding', () => {
 
     expect(await screen.findByTestId('protected-app')).toBeInTheDocument();
     expect(window.location.hash).toBe('');
+  });
+
+  it('defaults to Google/Gmail profile picture unless user uploaded a custom avatar', () => {
+    const googleUser = {
+      id: 'u-1',
+      user_metadata: { avatar_url: 'https://lh3.googleusercontent.com/gmail-photo' },
+    } as unknown as User;
+    expect(resolveAvatarUrl({ id: 'u-1', full_name: 'Student', role: 'student', target_year: 2026, created_at: '' }, googleUser))
+      .toBe('https://lh3.googleusercontent.com/gmail-photo');
+    expect(resolveAvatarUrl({ id: 'u-1', full_name: 'Student', role: 'student', target_year: 2026, avatar_url: 'https://cdn.example.com/custom.jpg', created_at: '' }, googleUser))
+      .toBe('https://cdn.example.com/custom.jpg');
+    expect(resolveAvatarUrl({ id: 'u-1', full_name: 'Student', role: 'student', target_year: 2026, created_at: '' }, { id: 'u-1', user_metadata: {} } as unknown as User))
+      .toBe('');
   });
 });

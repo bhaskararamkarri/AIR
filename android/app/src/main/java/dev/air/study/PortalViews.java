@@ -85,6 +85,7 @@ abstract class PortalViews extends AirViews {
     abstract void redrawScreen();
 
     String profileInitial() { return "A"; }
+    String resolvedAvatarUrl() { return ""; }
     void openAccountMenu() {}
     boolean isAdmin() { return false; }
     void quickSearch() {}
@@ -182,15 +183,8 @@ abstract class PortalViews extends AirViews {
 
         spaceRow(capsule, 6);
 
-        TextView avatar = text(profileInitial(), 15, Color.WHITE, true);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        avatar.setContentDescription("Account menu");
-        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
-        badgeBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        badgeBg.setColor(0xFF8E24AA);
-        avatar.setBackground(badgeBg);
-        LiquidGlass.attachPressSwell(avatar, true, this::openAccountMenu);
+        FrameLayout avatar = AvatarHelper.makeAvatarView(
+                this, resolvedAvatarUrl(), profileInitial(), 34, "Account menu", this::openAccountMenu);
         capsule.addView(avatar, new LinearLayout.LayoutParams(dp(34), dp(34)));
 
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);

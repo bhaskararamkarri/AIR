@@ -3,6 +3,7 @@ import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { TargetYearOnboardingModal } from './components/auth/TargetYearOnboardingModal';
+import { WebUpdateChecker } from './components/shared/WebUpdateChecker';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { RouteScroll } from './components/layout/RouteScroll';
@@ -97,6 +98,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     <>
       {children}
       <TargetYearOnboardingModal />
+      <WebUpdateChecker />
     </>
   );
 }

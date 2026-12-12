@@ -961,8 +961,14 @@ final class AdminViews {
     private static void renderUserSummaryHeader(MainActivity app, LinearLayout box, JSONObject u) {
         LinearLayout top = app.rowLayout();
         top.setGravity(Gravity.CENTER_VERTICAL);
+        String name = u.optString("full_name", "AIR Aspirant");
+        String init = name.trim().isEmpty() ? "A" : name.trim().substring(0, 1).toUpperCase(Locale.ROOT);
+        top.addView(
+                AvatarHelper.makeAvatarView(app, u.optString("avatar_url", ""), init, 38, null, null),
+                new LinearLayout.LayoutParams(app.dp(38), app.dp(38)));
+        app.spaceRow(top, 10);
         LinearLayout col = app.column();
-        col.addView(app.text(u.optString("full_name", "AIR Aspirant"), 15, app.INK, true));
+        col.addView(app.text(name, 15, app.INK, true));
         String contact = !u.optString("email", "").isEmpty() ? u.optString("email")
                 : !u.optString("phone", "").isEmpty() ? u.optString("phone") : u.optString("id");
         int yr = u.optInt("target_year", 0);

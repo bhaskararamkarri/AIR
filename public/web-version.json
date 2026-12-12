@@ -1,0 +1,9 @@
+{
+  "version": "0.3.0",
+  "title": "AIR v0.3.0 · Profile Identity & Account Hub",
+  "changelog": [
+    "Upload & circle-crop custom profile pictures (defaults to your Google/Gmail photo automatically)",
+    "Extended Account Settings: display name, study mantra/bio, preparation track, daily question goal & password controls",
+    "Live Daily Practice Goal ring on Home & Profile plus instant cross-platform Web & Android update alerts"
+  ]
+}

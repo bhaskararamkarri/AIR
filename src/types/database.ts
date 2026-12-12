@@ -38,11 +38,17 @@ export interface QuestionReport {
   created_at: string;
 }
 
+export type PrepTrack = '' | 'class_11' | 'class_12' | 'dropper';
+
 export interface Profile {
   id: string;
   full_name: string | null;
   role: UserRole;
   target_year: number | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  prep_track?: PrepTrack | null;
+  daily_goal?: number | null;
   is_suspended?: boolean | null;
   created_at: string;
 }
@@ -52,13 +58,18 @@ export type FeatureGateKey = 'slides' | 'mindmaps' | 'full_pyq_mocks' | 'unlimit
 
 export interface FeatureGateConfig {
   feature_key: FeatureGateKey;
-  min_tier: SubscriptionTier;
+  required_tier: SubscriptionTier;
   updated_at?: string;
 }
 
 export interface AdminUserSummary {
-  user_id: string;
+  id: string;
+  user_id?: string;
   full_name: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  prep_track?: PrepTrack | null;
+  daily_goal?: number | null;
   email: string | null;
   phone: string | null;
   role: UserRole;
@@ -66,8 +77,10 @@ export interface AdminUserSummary {
   is_suspended: boolean;
   tier: SubscriptionTier;
   expires_at: string | null;
-  notes: string | null;
-  attempts_count: number;
+  subscription_notes?: string | null;
+  notes?: string | null;
+  attempt_count?: number;
+  attempts_count?: number;
   last_sign_in_at: string | null;
   created_at: string;
 }

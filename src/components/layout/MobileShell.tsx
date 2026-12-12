@@ -10,6 +10,7 @@ import {
   Sparkles,
   Star,
   Sun,
+  Target,
   User,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -25,6 +26,7 @@ import { THEME_MODES, themeNames, useTheme } from '../../contexts/ThemeContext';
 import { listStudyActivityDates, listTestAttempts } from '../../lib/api';
 import { computeStreakMetrics } from '../../lib/analytics';
 import { AirBrandMark, AirLogoRefreshPill } from '../shared/AirBrandMark';
+import { AvatarBadge } from '../shared/AvatarBadge';
 import { ADMIN_NAV_ITEM, BottomNav, PRIMARY_NAV_ITEMS } from './BottomNav';
 
 const CommandSpotlight = lazy(() =>
@@ -74,23 +76,25 @@ export function MobileShell({
   const { theme, next, isDark, toggleTheme, setTheme } = useTheme();
   const ThemeIcon = isDark ? Sun : next === 'oled' ? Sparkles : Moon;
   const themeAction = 'Switch to ' + next + ' mode (' + themeNames[next] + ')';
-  const { isDemoMode, isAdmin, profile, user, signOut } = useAuth();
+  const { isDemoMode, isAdmin, profile, user, resolvedAvatarUrl, signOut } = useAuth();
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [stats, setStats] = useState<{ streak: number; weeklyExams: number }>({
+  const [stats, setStats] = useState<{ streak: number; weeklyExams: number; todaySolved: number }>({
     streak: 0,
     weeklyExams: 0,
+    todaySolved: 0,
   });
   const searchOpener = useRef<HTMLElement | null>(null);
   const touchStartY = useRef<number | null>(null);
 
   const displayName = resolveDisplayName(profile?.full_name, user?.email, user?.phone);
-  const initial = displayName.trim().slice(0, 1).toUpperCase() || 'A';
+  const dailyGoal = profile?.daily_goal ?? 45;
 
   useEffect(() => {
     if (!editorialGreeting) return;
     let active = true;
     const weekAgo = Date.now() - 7 * 86_400_000;
+    const todayKey = new Date().toISOString().slice(0, 10);
     Promise.all([
       listStudyActivityDates(user?.id ?? null).catch(() => [] as string[]),
       listTestAttempts(user?.id ?? null, 50).catch(() => []),
@@ -98,7 +102,10 @@ export function MobileShell({
       if (!active) return;
       const metrics = computeStreakMetrics(dates);
       const weekly = attempts.filter((a) => new Date(a.created_at).getTime() >= weekAgo).length;
-      setStats({ streak: metrics.currentStreak, weeklyExams: weekly });
+      const todaySolved = attempts
+        .filter((a) => (a.created_at || '').slice(0, 10) === todayKey)
+        .reduce((sum, a) => sum + Object.values(a.responses ?? {}).filter((r) => r.selected_index !== null).length, 0);
+      setStats({ streak: metrics.currentStreak, weeklyExams: weekly, todaySolved });
     });
     return () => {
       active = false;
@@ -163,20 +170,18 @@ export function MobileShell({
           aria-label={`Account menu for ${displayName}`}
           className="!h-9 !w-9 !min-w-0 !rounded-full !border-0 !bg-transparent !p-0"
         >
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-sm"
-            style={{ background: 'linear-gradient(135deg, #8E24AA, var(--accent-primary))' }}
-          >
-            {initial}
-          </span>
+          <AvatarBadge src={resolvedAvatarUrl} name={displayName} size={32} />
         </GlassMenuTrigger>
         <GlassMenuContent align="end" side="bottom">
-          <div className="px-3 py-2 text-xs">
-            <p className="font-bold text-[var(--text-primary)]">{displayName}</p>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              {isAdmin ? 'Admin · AIR' : 'NEET Aspirant'}
-              {profile?.target_year ? ` · ${profile.target_year}` : ''}
-            </p>
+          <div className="flex items-center gap-2.5 px-3 py-2 text-xs">
+            <AvatarBadge src={resolvedAvatarUrl} name={displayName} size={32} />
+            <div className="min-w-0">
+              <p className="truncate font-bold text-[var(--text-primary)]">{displayName}</p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {isAdmin ? 'Admin · AIR' : 'NEET Aspirant'}
+                {profile?.target_year ? ` · ${profile.target_year}` : ''}
+              </p>
+            </div>
           </div>
           <GlassMenuSeparator />
           <GlassMenuItem onSelect={() => navigate('/profile')}>
@@ -317,6 +322,11 @@ export function MobileShell({
                 <h1 className="mt-0.5 truncate text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
                   {displayName}
                 </h1>
+                {profile?.bio?.trim() && (
+                  <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+                    {profile.bio.trim()}
+                  </p>
+                )}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -340,6 +350,15 @@ export function MobileShell({
               >
                 <Star size={14} className="text-[var(--semantic-warn)]" />
                 <span>{stats.weeklyExams} exams this week</span>
+              </Link>
+              <Link
+                to="/profile?tab=settings"
+                className="air-glass-pill interactive-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] tabular-nums"
+              >
+                <Target size={14} className="text-[var(--semantic-pos)]" />
+                <span>
+                  {stats.todaySolved}/{dailyGoal} Q goal
+                </span>
               </Link>
             </div>
           </div>

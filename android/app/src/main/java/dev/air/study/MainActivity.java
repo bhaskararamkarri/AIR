@@ -40,6 +40,9 @@ public final class MainActivity extends PortalViews {
     private boolean saved, practicePicker, focusSearch, launchedUpdateCheck, openUpdateOnReady;
     boolean profileSaving, userSuspended, adminLoaded;
     int adminTab = 0;
+    private static final int REQ_PICK_AVATAR = 4401;
+    private static final int REQ_CAPTURE_AVATAR = 4402;
+    private Uri pendingCaptureUri;
     String userTier = "free", suspendedReason = "", adminUserQuery = "", adminQBankChapterId = "", adminQBankLoadedId = "";
     JSONObject featureGates;
     JSONArray adminUsers = new JSONArray(), adminChapters = new JSONArray(), adminReports = new JSONArray(), adminQuestions = new JSONArray();
@@ -606,6 +609,10 @@ public final class MainActivity extends PortalViews {
         });
     }
 
+    @Override String resolvedAvatarUrl() {
+        return api == null ? "" : api.resolvedAvatarUrl(profile);
+    }
+
     @Override void openAccountMenu() {
         final android.app.Dialog[] ref = new android.app.Dialog[1];
         String displayName = profileDisplayName();
@@ -618,12 +625,7 @@ public final class MainActivity extends PortalViews {
             activeRow.setGravity(Gravity.CENTER_VERTICAL);
             activeRow.setPadding(dp(12), dp(12), dp(12), dp(12));
             activeRow.setBackground(LiquidGlass.surfaceDrawable(this, mode, WHITE, LINE, 16, 0.78f, false));
-            TextView av = text(profileInitial(), 16, 0xFFFFFFFF, true);
-            av.setGravity(Gravity.CENTER);
-            android.graphics.drawable.GradientDrawable avBg = new android.graphics.drawable.GradientDrawable();
-            avBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            avBg.setColor(0xFF8E24AA);
-            av.setBackground(avBg);
+            FrameLayout av = AvatarHelper.makeAvatarView(this, resolvedAvatarUrl(), profileInitial(), 42, null, null);
             activeRow.addView(av, new LinearLayout.LayoutParams(dp(42), dp(42)));
             spaceRow(activeRow, 12);
 
@@ -696,10 +698,184 @@ public final class MainActivity extends PortalViews {
     }
 
     void saveDisplayName(String fullName, Runnable onDone, java.util.function.Consumer<String> onErr) {
-        saveProfileUpdate(null, fullName, () -> {
+        saveProfileNameAndBio(fullName, profile == null ? "" : profile.optString("bio", ""), onDone, onErr);
+    }
+
+    void saveProfileNameAndBio(String fullName, String bioVal, Runnable onDone, java.util.function.Consumer<String> onErr) {
+        try {
+            JSONObject patch = new JSONObject();
+            patch.put("full_name", fullName.trim());
+            patch.put("bio", bioVal == null ? "" : bioVal.trim());
+            saveProfileFieldsPatch(patch, onDone, onErr, "Profile details saved");
+        } catch (JSONException e) {
+            if (onErr != null) onErr.accept("Invalid profile text.");
+        }
+    }
+
+    void savePrepTrack(String track) {
+        try {
+            saveProfileFieldsPatch(new JSONObject().put("prep_track", track), null, null, "Preparation track updated");
+        } catch (JSONException ignored) {}
+    }
+
+    void saveDailyGoal(int goal) {
+        try {
+            saveProfileFieldsPatch(new JSONObject().put("daily_goal", goal), null, null, "Daily target set to " + goal + " Q");
+        } catch (JSONException ignored) {}
+    }
+
+    void saveProfileFieldsPatch(JSONObject patch, Runnable onDone, java.util.function.Consumer<String> onErr, String toastMsg) {
+        if (profileSaving) return;
+        if (profile == null) {
+            LiquidGlass.showToast(this, "Sign in to update your profile.", false);
+            return;
+        }
+        profileSaving = true;
+        runBg(() -> {
+            api.updateProfileFields(patch);
+            return true;
+        }, ok -> {
+            profileSaving = false;
+            try {
+                java.util.Iterator<String> keys = patch.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    profile.put(k, patch.get(k));
+                }
+            } catch (JSONException ignored) {}
+            if ("profile".equals(screen) || "settings".equals(screen) || "home".equals(screen)) {
+                int sy = scroll != null ? scroll.getScrollY() : 0;
+                redrawScreen();
+                if (scroll != null && sy > 0) scroll.post(() -> { if (scroll != null) scroll.scrollTo(0, sy); });
+            }
+            if (toastMsg != null && !toastMsg.isEmpty()) LiquidGlass.showToast(this, toastMsg, false);
             if (onDone != null) onDone.run();
-            LiquidGlass.showToast(this, "Display name updated", false);
-        }, onErr);
+        }, err -> {
+            profileSaving = false;
+            String reason = err instanceof java.net.UnknownHostException
+                    ? "Check your internet connection."
+                    : (err.getLocalizedMessage() == null || err.getLocalizedMessage().trim().isEmpty()
+                    ? "Unable to save changes." : err.getLocalizedMessage());
+            if (onErr != null) onErr.accept(reason);
+            else LiquidGlass.showToast(this, reason, true);
+        });
+    }
+
+    void pickProfileAvatar() {
+        Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+        pick.setType("image/*");
+        pick.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            startActivityForResult(Intent.createChooser(pick, "Choose profile picture"), REQ_PICK_AVATAR);
+        } catch (Exception e) {
+            LiquidGlass.showToast(this, "No image picker available on this device.", true);
+        }
+    }
+
+    void captureProfileAvatar() {
+        try {
+            java.io.File dir = new java.io.File(getCacheDir(), "avatars");
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File photoFile = new java.io.File(dir, "capture_" + System.currentTimeMillis() + ".jpg");
+            pendingCaptureUri = androidx.core.content.FileProvider.getUriForFile(this, "dev.air.study.fileprovider", photoFile);
+            Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, pendingCaptureUri);
+            cam.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            startActivityForResult(cam, REQ_CAPTURE_AVATAR);
+        } catch (Exception e) {
+            LiquidGlass.showToast(this, "Camera unavailable on this device.", true);
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK) return;
+        Uri chosen = null;
+        if (requestCode == REQ_PICK_AVATAR && data != null) {
+            chosen = data.getData();
+        } else if (requestCode == REQ_CAPTURE_AVATAR) {
+            chosen = pendingCaptureUri;
+        }
+        if (chosen == null) return;
+        AvatarHelper.showCropDialog(this, chosen, jpegBytes -> {
+            if (profileSaving || profile == null) return;
+            profileSaving = true;
+            LiquidGlass.showToast(this, "Uploading profile picture…", false);
+            runBg(() -> api.uploadAvatarBytes(jpegBytes), uploadedUrl -> {
+                profileSaving = false;
+                try {
+                    String prev = profile.optString("avatar_url", "");
+                    AvatarHelper.clearCache(prev);
+                    profile.put("avatar_url", uploadedUrl);
+                } catch (JSONException ignored) {}
+                redrawScreen();
+                LiquidGlass.showToast(this, "Profile picture updated", false);
+            }, err -> {
+                profileSaving = false;
+                LiquidGlass.showToast(this, err.getLocalizedMessage() == null ? "Upload failed." : err.getLocalizedMessage(), true);
+            });
+        });
+    }
+
+    void removeProfileAvatar() {
+        if (profileSaving || profile == null) return;
+        profileSaving = true;
+        runBg(() -> { api.removeCustomAvatar(); return true; }, ok -> {
+            profileSaving = false;
+            try {
+                AvatarHelper.clearCache(profile.optString("avatar_url", ""));
+                profile.put("avatar_url", "");
+            } catch (JSONException ignored) {}
+            redrawScreen();
+            LiquidGlass.showToast(this, api.googleAvatarUrl().isEmpty()
+                    ? "Profile picture removed" : "Reverted to Google photo", false);
+        }, err -> {
+            profileSaving = false;
+            LiquidGlass.showToast(this, "Could not update profile picture.", true);
+        });
+    }
+
+    void openSetPasswordDialog() {
+        final android.app.Dialog[] ref = new android.app.Dialog[1];
+        final EditText[] pwdIn = new EditText[1];
+        final TextView[] errTv = new TextView[1];
+        ref[0] = GlassControls.showDialog(this, "Set / change password", "Choose a password with at least 6 characters.", box -> {
+            pwdIn[0] = GlassControls.glassInput(this, box, "New password (min 6 chars)",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            errTv[0] = text("", 12, NEG, true);
+            errTv[0].setVisibility(View.GONE);
+            box.addView(errTv[0]);
+        }, footer -> {
+            LiquidGlass.glassButton(this, footer, "Update password", 0, true, true, () -> {
+                String p = pwdIn[0].getText().toString();
+                if (p.length() < 6) {
+                    errTv[0].setText("Enter at least 6 characters.");
+                    errTv[0].setVisibility(View.VISIBLE);
+                    return;
+                }
+                if (profileSaving) return;
+                profileSaving = true;
+                runBg(() -> { api.updatePassword(p); return true; }, ok -> {
+                    profileSaving = false;
+                    if (ref[0] != null && ref[0].isShowing()) ref[0].dismiss();
+                    LiquidGlass.showToast(this, "Password updated", false);
+                }, err -> {
+                    profileSaving = false;
+                    errTv[0].setText(err.getLocalizedMessage() == null ? "Failed to update password." : err.getLocalizedMessage());
+                    errTv[0].setVisibility(View.VISIBLE);
+                });
+            });
+            LiquidGlass.glassButton(this, footer, "Cancel", 0, false, true, () -> {
+                if (ref[0] != null) ref[0].dismiss();
+            });
+        });
+    }
+
+    void signOutAllDevices() {
+        frame("logout", "Signing out everywhere", "", null);
+        task("Revoking active sessions…", () -> { try { api.logoutAllDevices(); } catch (Exception ignored) {} return true; }, ok -> {
+            signOut();
+        }, null);
     }
 
     void saveProfileUpdate(Integer yr, String fullName, Runnable onDone, java.util.function.Consumer<String> onErr) {
@@ -1140,6 +1316,27 @@ public final class MainActivity extends PortalViews {
         return raw;
     }
 
+    int computeTodaySolvedQuestions() {
+        String todayKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        int total = 0;
+        for (int i = 0; i < recentAttempts.length(); i++) {
+            JSONObject a = recentAttempts.optJSONObject(i);
+            if (a == null) continue;
+            String raw = a.optString("created_at", "");
+            if (raw.length() >= 10 && todayKey.equals(raw.substring(0, 10))) {
+                JSONObject resps = a.optJSONObject("responses");
+                if (resps != null) {
+                    Iterator<String> keys = resps.keys();
+                    while (keys.hasNext()) {
+                        JSONObject r = resps.optJSONObject(keys.next());
+                        if (r != null && !r.isNull("selected_index")) total++;
+                    }
+                }
+            }
+        }
+        return total;
+    }
+
     private void renderHomeHeroHeader(LinearLayout host) {
         if (topHeroLeft != null) {
             topHeroLeft.removeAllViews();
@@ -1160,6 +1357,10 @@ public final class MainActivity extends PortalViews {
             userTitle.setLetterSpacing(-.025f);
             userTitle.setLineSpacing(0f, 0.96f);
             topHeroLeft.addView(userTitle);
+            String bio = profile == null ? "" : profile.optString("bio", "").trim();
+            if (!bio.isEmpty()) {
+                topHeroLeft.addView(text(bio, 12, MUTED, false));
+            }
         }
 
         host.removeAllViews();
@@ -1169,10 +1370,15 @@ public final class MainActivity extends PortalViews {
 
         int streak = computeStreakDays();
         int weekly = computeWeeklyCompletedExams();
+        int todaySolved = computeTodaySolvedQuestions();
+        int goal = profile == null ? 45 : Math.max(5, profile.optInt("daily_goal", 45));
         addHomeStatPill(pillsRow, R.drawable.ic_flame, streak + "-day streak", () -> account());
         spaceRow(pillsRow, 8);
         addHomeStatPill(pillsRow, R.drawable.ic_star,
                 weekly + (weekly == 1 ? " exam this week" : " exams this week"), () -> account());
+        spaceRow(pillsRow, 8);
+        addHomeStatPill(pillsRow, R.drawable.ic_check,
+                todaySolved + "/" + goal + " Q goal", () -> account());
 
         pillScroll.addView(pillsRow);
         host.addView(pillScroll, new LinearLayout.LayoutParams(-1, -2));

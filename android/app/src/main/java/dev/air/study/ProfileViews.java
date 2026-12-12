@@ -37,6 +37,44 @@ final class ProfileViews {
                     app, "NEET " + currentYear, app.BLUE, app.ACCENT_SOFT, app.BLUE));
         }
 
+        // 0. Student Profile Identity & Daily Practice Goal Card
+        int dailyGoal = Math.max(5, profile.optInt("daily_goal", 45));
+        int todaySolved = app.computeTodaySolvedQuestions();
+        int goalPct = Math.min(100, Math.round(todaySolved * 100f / dailyGoal));
+        int goalTrack = ColorUtils.setAlphaComponent(app.INK, app.isDark() ? 36 : 22);
+        LinearLayout heroIdCard = app.card(app.body, 16, 20);
+        LinearLayout heroRow = app.rowLayout();
+        heroRow.setGravity(Gravity.CENTER_VERTICAL);
+        heroRow.addView(
+                AvatarHelper.makeAvatarView(app, app.resolvedAvatarUrl(), app.profileInitial(), 50, "Profile photo", app::pickProfileAvatar),
+                new LinearLayout.LayoutParams(dp(app, 50), dp(app, 50)));
+        app.spaceRow(heroRow, 12);
+
+        LinearLayout heroText = app.column();
+        String pName = profile.isNull("full_name") ? "AIR Aspirant" : profile.optString("full_name", "AIR Aspirant").trim();
+        heroText.addView(app.text(pName.isEmpty() ? "AIR Aspirant" : pName, 16, app.INK, true));
+        String bio = profile.optString("bio", "").trim();
+        String track = profile.optString("prep_track", "");
+        String trackLabel = "class_11".equals(track) ? "Class 11" : "class_12".equals(track) ? "Class 12" : "dropper".equals(track) ? "Dropper" : "";
+        String subMeta = (!trackLabel.isEmpty() ? trackLabel + " · " : "")
+                + (!bio.isEmpty() ? bio : "NEET " + currentYear + " Aspirant");
+        heroText.addView(app.text(subMeta, 12, app.MUTED, false));
+        heroRow.addView(heroText, new LinearLayout.LayoutParams(0, -2, 1));
+
+        DashboardCharts.DonutChartView goalRing = new DashboardCharts.DonutChartView(
+                app,
+                new int[]{todaySolved, Math.max(0, dailyGoal - todaySolved)},
+                new int[]{app.POS, goalTrack},
+                goalTrack,
+                app.INK,
+                app.MUTED,
+                app.font,
+                11f,
+                goalPct + "%",
+                todaySolved + "/" + dailyGoal + " Q");
+        heroRow.addView(goalRing, new LinearLayout.LayoutParams(dp(app, 68), dp(app, 68)));
+        heroIdCard.addView(heroRow);
+
         int totalChapters = catalog.length();
         int mastered = 0, revised = 0, completed = 0;
         int[] subTotal = new int[4], subDone = new int[4];
