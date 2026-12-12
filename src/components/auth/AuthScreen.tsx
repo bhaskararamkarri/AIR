@@ -1,7 +1,7 @@
 import { GlassCard } from '../liquid-glass/glass-card';
 import { GlassButton } from '../liquid-glass/glass-button';
 import { useEffect, useState, type FormEvent } from 'react';
-import { BookOpen, ExternalLink, KeyRound, LogIn, Mail, Moon, Phone, Sun } from 'lucide-react';
+import { ExternalLink, KeyRound, LogIn, Mail, Moon, Phone, Sparkles, Sun } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { themeNames, useTheme } from '../../contexts/ThemeContext';
 import {
@@ -71,7 +71,7 @@ export function AuthScreen({ variant = 'gate' }: AuthScreenProps) {
     sendPasswordReset,
   } = useAuth();
   const { next, toggleTheme } = useTheme();
-  const ThemeIcon = { light: Sun, dark: Moon, parchment: BookOpen }[next];
+  const ThemeIcon = next === 'light' ? Sun : next === 'oled' ? Sparkles : Moon;
   const embeddedWebView = isEmbeddedWebView();
   const androidChromeIntent = isAndroidUserAgent() ? buildAndroidChromeIntentUrl() : null;
 

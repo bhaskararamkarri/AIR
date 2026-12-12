@@ -70,10 +70,13 @@ button.study-up,
   gap: 0.375rem;
   min-height: max(44px, 2.75rem);
   min-width: max(44px, 2.75rem);
-  padding: 0.5rem 0.875rem;
-  border-radius: 0.625rem;
+  padding: 0.5rem 0.9375rem;
+  border-radius: 999px;
   border: 1px solid var(--border-subtle);
-  background-color: var(--bg-card);
+  background: color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 74%), transparent);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  box-shadow: var(--card-shadow);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.9375rem;
@@ -101,9 +104,12 @@ button.study-up:hover,
   flex-wrap: wrap;
   align-items: stretch;
   gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 0.875rem;
-  background-color: var(--bg-elevated);
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 72%), transparent);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
+  box-shadow: var(--card-shadow);
   border: 1px solid var(--border-subtle);
 }
 
@@ -117,7 +123,7 @@ button.study-up:hover,
   min-width: max(44px, 4.5rem);
   min-height: max(44px, 2.75rem);
   padding: 0.5rem 0.875rem;
-  border-radius: 0.625rem;
+  border-radius: 999px;
   border: 0;
   background-color: transparent;
   color: var(--text-secondary);
@@ -264,15 +270,21 @@ button.study-up:hover,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 7.25rem;
-  padding: 0.875rem;
+  min-height: 7.5rem;
+  padding: 0.95rem;
   overflow: hidden;
   text-decoration: none;
   color: var(--text-primary);
-  background-color: color-mix(in srgb, var(--subject-tint) 65%, var(--bg-card));
-  border: 1px solid color-mix(in srgb, var(--subject-ink) 18%, transparent);
-  border-top: 3px solid var(--subject-ink);
-  border-radius: 0.875rem;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--subject-tint) 58%, transparent) 0%,
+    color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 72%), transparent) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  border: 1px solid color-mix(in srgb, var(--subject-ink) 22%, var(--border-subtle));
+  border-radius: 1.125rem;
+  box-shadow: var(--card-shadow);
   transition:
     transform 160ms ease,
     border-color 160ms ease,
@@ -416,7 +428,13 @@ button.study-up:hover,
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--border-subtle);
+  border-radius: 1.125rem;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 72%), transparent);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(160%);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
 
@@ -434,7 +452,7 @@ button.study-up:hover,
   width: 100%;
   min-width: 0;
   min-height: max(44px, 3.25rem);
-  padding: 0.75rem 0.5rem;
+  padding: 0.85rem 1rem;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
   text-decoration: none;
@@ -445,6 +463,11 @@ button.study-up:hover,
   transition:
     background-color 150ms ease,
     color 150ms ease;
+}
+
+.study-list > :last-child,
+.study-row.study-list {
+  border-bottom: 0;
 }
 
 .study-row > * {
@@ -667,10 +690,13 @@ button.study-up:focus-visible,
 }
 .study-disclosure,
 .lesson-paper {
-  padding: 1rem;
+  padding: 1.125rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.9rem;
-  background: var(--bg-card);
+  border-radius: 1.125rem;
+  background: color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 74%), transparent);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
+  box-shadow: var(--card-shadow);
   min-width: 0;
 }
 .study-disclosure summary {
@@ -708,10 +734,13 @@ button.study-up:focus-visible,
   inset: 10dvh 1rem auto;
   margin: auto;
   max-width: 36rem;
-  border-radius: 1rem;
-  background: var(--bg-card);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--glass-surface) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--sheet-shadow);
   border: 1px solid var(--border-subtle);
-  padding: 1rem;
+  padding: 1.125rem;
 }
 .study-dialog h2 {
   font-weight: 700;

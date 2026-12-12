@@ -31,6 +31,11 @@ export function useCatalog(enabled = true) {
   const [version, setVersion] = useState(0);
   const retry = useCallback(() => setVersion((n) => n + 1), []);
   useEffect(() => {
+    const onRefresh = () => retry();
+    window.addEventListener('air:refresh', onRefresh);
+    return () => window.removeEventListener('air:refresh', onRefresh);
+  }, [retry]);
+  useEffect(() => {
     if (!enabled) return;
     let active = true;
     setLoading(true);

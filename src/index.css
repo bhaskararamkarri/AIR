@@ -11,99 +11,120 @@
 
 :root {
   --font-ui: Quicksand, system-ui, sans-serif;
-  --physics-ink: #1d4ed8;
-  --physics-tint: #dbeafe;
-  --chemistry-ink: #a54200;
-  --chemistry-tint: #ffedd5;
-  --botany-ink: #046c4e;
-  --botany-tint: #d1fae5;
-  --zoology-ink: #11626d;
-  --zoology-tint: #d2f0ef;
-  --bg-canvas: #f8fafc;
-  --bg-card: #ffffff;
-  --bg-elevated: #f2f4f7;
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #58677b;
-  --accent-primary: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.08);
+  --glass-opacity: 74%;
+  --glass-blur: 18px;
+  --glass-surface: #ffffff;
+  --glass-rim: rgba(255, 255, 255, 0.65);
+  --physics-ink: #0379b2;
+  --physics-tint: #e1f5fe;
+  --chemistry-ink: #b74f00;
+  --chemistry-tint: #fff3e0;
+  --botany-ink: #347c37;
+  --botany-tint: #e8f5e9;
+  --zoology-ink: #007e71;
+  --zoology-tint: #e0f2f1;
+  --bg-canvas: #f4f2f4;
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-elevated: rgba(232, 230, 233, 0.72);
+  --border-subtle: rgba(29, 29, 31, 0.08);
+  --border-strong: rgba(29, 29, 31, 0.16);
+  --text-primary: #1d1d1f;
+  --text-secondary: #48484a;
+  --text-muted: #6e6e73;
+  --accent-primary: #d33431;
+  --accent-soft: rgba(229, 57, 53, 0.12);
   --accent-fg: #ffffff;
-  --cta-bg: #0f172a;
-  --cta-fg: #f8fafc;
-  --semantic-pos: #046c4e;
-  --semantic-pos-soft: rgba(5, 150, 105, 0.08);
-  --semantic-neg: #dc2626;
-  --semantic-neg-soft: rgba(220, 38, 38, 0.08);
-  --semantic-warn: #92400e;
-  --semantic-warn-soft: rgba(217, 119, 6, 0.09);
-  --semantic-review: #7c3aed;
-  --semantic-review-soft: rgba(124, 58, 237, 0.08);
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
-  --card-shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.03);
-  --sheet-shadow: 0 18px 48px rgba(15, 23, 42, 0.14);
+  --cta-bg: #d33431;
+  --cta-fg: #ffffff;
+  --semantic-pos: #347c37;
+  --semantic-pos-soft: rgba(67, 160, 71, 0.11);
+  --semantic-neg: #d70015;
+  --semantic-neg-soft: rgba(215, 0, 21, 0.09);
+  --semantic-warn: #b74f00;
+  --semantic-warn-soft: rgba(255, 111, 0, 0.10);
+  --semantic-review: #83219c;
+  --semantic-review-soft: rgba(142, 36, 170, 0.10);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 10px 28px -14px rgba(29, 29, 31, 0.14);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 16px 36px -14px rgba(29, 29, 31, 0.18);
+  --sheet-shadow: 0 24px 60px -16px rgba(29, 29, 31, 0.22);
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html.dark {
+html.dark,
+html[data-theme='graphite'] {
   color-scheme: dark;
-  --physics-ink: #89baff;
-  --physics-tint: #132642;
-  --chemistry-ink: #ffab73;
-  --chemistry-tint: #352017;
-  --botany-ink: #61dfac;
-  --botany-tint: #0f2e23;
-  --zoology-ink: #77dbdc;
-  --zoology-tint: #123136;
-  --bg-canvas: #0f141b;
-  --bg-card: #19212c;
-  --bg-elevated: #1d2127;
-  --border-subtle: rgba(248, 250, 252, 0.08);
-  --border-strong: rgba(248, 250, 252, 0.16);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #a0aec0;
-  --accent-primary: #86b9ff;
-  --accent-soft: rgba(59, 130, 246, 0.14);
-  --accent-fg: #0f141b;
-  --cta-bg: #f1f5f9;
-  --cta-fg: #0f141b;
-  --semantic-pos: #34d399;
-  --semantic-pos-soft: rgba(52, 211, 153, 0.12);
-  --semantic-neg: #f87171;
-  --semantic-neg-soft: rgba(248, 113, 113, 0.12);
-  --semantic-warn: #fbbf24;
-  --semantic-warn-soft: rgba(251, 191, 36, 0.12);
-  --semantic-review: #a78bfa;
-  --semantic-review-soft: rgba(167, 139, 250, 0.12);
-  --card-shadow: none;
-  --card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --sheet-shadow: 0 20px 52px rgba(0, 0, 0, 0.55);
+  --glass-surface: #252325;
+  --glass-rim: rgba(255, 255, 255, 0.10);
+  --physics-ink: #21a7e8;
+  --physics-tint: #102a38;
+  --chemistry-ink: #ff801f;
+  --chemistry-tint: #332011;
+  --botany-ink: #5aab5d;
+  --botany-tint: #132d16;
+  --zoology-ink: #1f978b;
+  --zoology-tint: #0f2d2a;
+  --bg-canvas: #1e1c1e;
+  --bg-card: rgba(37, 35, 37, 0.72);
+  --bg-elevated: rgba(47, 44, 46, 0.78);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text-primary: #f5f5f7;
+  --text-secondary: #c7c7cc;
+  --text-muted: #a1a1a6;
+  --accent-primary: #e8514d;
+  --accent-soft: rgba(232, 81, 77, 0.18);
+  --accent-fg: #ffffff;
+  --cta-bg: #e8514d;
+  --cta-fg: #ffffff;
+  --semantic-pos: #5aab5d;
+  --semantic-pos-soft: rgba(90, 171, 93, 0.16);
+  --semantic-neg: #ff453a;
+  --semantic-neg-soft: rgba(255, 69, 58, 0.16);
+  --semantic-warn: #ff801f;
+  --semantic-warn-soft: rgba(255, 128, 31, 0.16);
+  --semantic-review: #b268c5;
+  --semantic-review-soft: rgba(178, 104, 197, 0.16);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -14px rgba(0, 0, 0, 0.48);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 16px 40px -14px rgba(0, 0, 0, 0.62);
+  --sheet-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.72);
 }
 
-html[data-theme='parchment'] {
-  color-scheme: light;
-  --bg-canvas: #f4ecd8;
-  --bg-card: #fff9ea;
-  --bg-elevated: #eae0c9;
-  --text-primary: #262018;
-  --text-secondary: #574d3e;
-  --text-muted: #665944;
-  --border-subtle: #d9cdb3;
-  --border-strong: #b5a588;
-  --cta-bg: #342b20;
-  --cta-fg: #fff9ea;
-  --accent-primary: #1e518a;
-  --accent-soft: #e0e6eb;
-  --physics-ink: #1d4d9f;
-  --physics-tint: #dce6f4;
-  --chemistry-ink: #9e4306;
-  --chemistry-tint: #f5dfcc;
-  --botany-ink: #14683e;
-  --botany-tint: #d6ecdf;
-  --zoology-ink: #185e62;
-  --zoology-tint: #d6e9e4;
+html[data-theme='oled'] {
+  color-scheme: dark;
+  --glass-surface: #1b1b1d;
+  --glass-rim: rgba(255, 255, 255, 0.09);
+  --physics-ink: #21a7e8;
+  --physics-tint: #0d202a;
+  --chemistry-ink: #ff801f;
+  --chemistry-tint: #26180d;
+  --botany-ink: #5aab5d;
+  --botany-tint: #0e2110;
+  --zoology-ink: #1f978b;
+  --zoology-tint: #0b211f;
+  --bg-canvas: #000000;
+  --bg-card: rgba(27, 27, 29, 0.72);
+  --bg-elevated: rgba(35, 35, 37, 0.80);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f2f2f3;
+  --text-secondary: #c7c7cc;
+  --text-muted: #9a9aa0;
+  --accent-primary: #e8514d;
+  --accent-soft: rgba(232, 81, 77, 0.18);
+  --accent-fg: #ffffff;
+  --cta-bg: #e8514d;
+  --cta-fg: #ffffff;
+  --semantic-pos: #5aab5d;
+  --semantic-pos-soft: rgba(90, 171, 93, 0.16);
+  --semantic-neg: #ff453a;
+  --semantic-neg-soft: rgba(255, 69, 58, 0.16);
+  --semantic-warn: #ff801f;
+  --semantic-warn-soft: rgba(255, 128, 31, 0.16);
+  --semantic-review: #b268c5;
+  --semantic-review-soft: rgba(178, 104, 197, 0.16);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 32px -12px rgba(0, 0, 0, 0.85);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 42px -12px rgba(0, 0, 0, 0.95);
+  --sheet-shadow: 0 28px 68px -10px rgba(0, 0, 0, 0.92);
 }
 
 html,
@@ -131,15 +152,21 @@ body {
 }
 
 .surface-card {
-  background-color: var(--bg-card);
+  background: color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 74%), transparent);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--card-shadow);
+  border-radius: 1rem;
 }
 
 .tactile-card {
-  background-color: var(--bg-card);
+  background: color-mix(in srgb, var(--glass-surface) var(--glass-opacity, 74%), transparent);
+  backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 18px)) saturate(165%);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--card-shadow);
+  border-radius: 1rem;
   transition: transform 180ms var(--ease-standard), border-color 180ms var(--ease-standard), box-shadow 180ms var(--ease-standard), background-color 180ms var(--ease-standard);
   will-change: transform;
 }

@@ -16,7 +16,7 @@ export function PracticeSetup({
   questions: Question[];
   year?: number;
 }) {
-  const { theme } = useTheme();
+  const { isDark } = useTheme();
   const [selectedYear, setYear] = useState(year ? String(year) : '');
   const [difficulty, setDifficulty] = useState('');
   const [instant, setInstant] = useState(true);
@@ -45,7 +45,7 @@ export function PracticeSetup({
           options={[{value:'all',label:'All difficulties'}, ...['Easy','Medium','Hard'].map(label => ({value:label.toLowerCase(),label}))]} />
       </div>
       <Switch label="Show explanations after each answer" checked={instant}
-        onChange={setInstant} theme={theme === 'dark' ? 'dark' : 'light'} />
+        onChange={setInstant} theme={isDark ? 'dark' : 'light'} />
       <div className="air-practice-summary">
         <p role="status">{count} questions · {count} min</p>
         <GlassPopover tempo="quick">

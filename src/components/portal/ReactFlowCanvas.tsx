@@ -18,7 +18,7 @@ export function ReactFlowCanvas({
   jsonText,
   heightClass = 'h-[360px] sm:h-[460px]',
 }: ReactFlowCanvasProps) {
-  const { theme } = useTheme();
+  const { isDark } = useTheme();
 
   const parsed = useMemo(() => {
     try {
@@ -51,7 +51,7 @@ export function ReactFlowCanvas({
         nodes={parsed.nodes}
         edges={parsed.edges}
         fitView
-        colorMode={theme === 'dark' ? 'dark' : 'light'}
+        colorMode={isDark ? 'dark' : 'light'}
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={16} size={1} />

@@ -1,46 +1,47 @@
-// Theme colors shared by every canvas glass control; light/dark match the hero slider.
-export type GlassThemeName = 'light' | 'dark'
+export type GlassThemeName = 'light' | 'dark';
 
-export type GlassTokens = {
-  /** Page color the glass refracts where nothing is drawn beneath it. */
-  surface: string
-  track: string
-  accent: string
-  accentDeep: string
-  frostCenter: string
-  frostEdge: string
-  text: string
-  textMuted: string
-  well: string
+export interface GlassTokens {
+  surface: string;
+  track: string;
+  accent: string;
+  accentDeep: string;
+  frostCenter: string;
+  frostEdge: string;
+  text: string;
+  textMuted: string;
+  well: string;
 }
 
 export const glassTokens: Record<GlassThemeName, GlassTokens> = {
   light: {
-    surface: '#dedfe2',
-    track: '#c6c5c9',
-    accent: '#3291FF',
-    accentDeep: '#02458f',
-    frostCenter: '#f9fafc',
-    frostEdge: '#e2e4e9',
-    text: '#1d1d1f',
-    textMuted: '#6e6e75',
-    well: 'rgba(0, 0, 0, 0.055)',
+    surface: '#FFFFFF',
+    track: '#E8E6E9',
+    accent: '#D33431',
+    accentDeep: '#9E1D1B',
+    frostCenter: '#FFFFFF',
+    frostEdge: '#F4F2F4',
+    text: '#1D1D1F',
+    textMuted: '#6E6E73',
+    well: '#E8E6E9',
   },
   dark: {
-    surface: '#17181c',
-    track: '#34353b',
-    accent: '#3291FF',
-    accentDeep: '#02458f',
-    frostCenter: '#2a2c31',
-    frostEdge: '#1c1d21',
-    text: '#f5f5f7',
-    textMuted: '#8d8d95',
-    well: 'rgba(255, 255, 255, 0.06)',
+    surface: '#252325',
+    track: '#3A373A',
+    accent: '#E8514D',
+    accentDeep: '#FF8A80',
+    frostCenter: '#2E2B2E',
+    frostEdge: '#1E1C1E',
+    text: '#F5F5F7',
+    textMuted: '#A1A1A6',
+    well: '#1E1C1E',
   },
-}
+};
 
 export function hexToRgb(hex: string): [number, number, number] {
-  const h = hex.replace('#', '')
-  const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h.slice(0, 6), 16)
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3
+    ? clean.split('').map(c => c + c).join('')
+    : clean;
+  const n = parseInt(full, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }

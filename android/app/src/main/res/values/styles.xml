@@ -1,0 +1,8 @@
+<resources>
+  <style name="AirTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:colorAccent">#D33431</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowBackground">#F4F2F4</item>
+  </style>
+</resources>

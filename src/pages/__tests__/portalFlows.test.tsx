@@ -70,18 +70,21 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(screen.queryByRole('button', { name: 'Enable Demo Admin Role' })).toBeNull();
   });
 
-  it('opens a chapter from Home in two taps and preserves the theme control', async () => {
+  it('opens a chapter from Home in two taps and cycles Opentune themes cleanly', async () => {
     renderWithProviders('/');
+    expect(screen.getByText(/0-day streak/i)).toBeVisible();
     const directory = screen.getByRole('navigation', { name: 'Subjects' });
     expect(within(directory).getAllByRole('link')).toHaveLength(4);
     fireEvent.click(within(directory).getByRole('link', { name: 'Physics' }));
     fireEvent.click(await screen.findByRole('link', { name: /Units and Measurements/ }));
     expect(await screen.findByRole('heading', { name: 'Lessons' })).toBeVisible();
-    fireEvent.click(screen.getAllByRole('button', { name: /Switch to dark mode/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Switch to graphite mode/i })[0]);
     expect(document.documentElement).toHaveClass('dark');
-    fireEvent.click(screen.getAllByRole('button', { name: /Switch to parchment mode/ })[0]);
-    expect(document.documentElement).toHaveAttribute('data-theme', 'parchment');
-    expect(localStorage.getItem('air_portal_theme_v1')).toBe('parchment');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'graphite');
+    fireEvent.click(screen.getAllByRole('button', { name: /Switch to oled mode/i })[0]);
+    expect(document.documentElement).toHaveClass('dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'oled');
+    expect(localStorage.getItem('air_portal_theme_v1')).toBe('oled');
   });
 
   it('opens global search and distinguishes chapters with the same title', async () => {
@@ -156,6 +159,9 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     view.unmount();
 
     renderWithProviders('/profile');
+    expect(await screen.findByText(/Course completion/i)).toBeInTheDocument();
+    expect(screen.getByText(/30-Day Attendance/i)).toBeInTheDocument();
+    expect(screen.getByText(/Exam accuracy trend/i)).toBeInTheDocument();
     expect(await screen.findByText(/Daily streak & consistency/i)).toBeInTheDocument();
     expect((await screen.findAllByText('1 day', { selector: 'p' })).length).toBe(2);
     expect(screen.getByText(/Attended today/i)).toBeInTheDocument();
@@ -197,7 +203,7 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     subView.unmount();
 
     renderWithProviders('/profile');
-    expect(await screen.findByText('1/79')).toBeInTheDocument();
+    expect((await screen.findAllByText('1/79')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/1 mastered · 0 revised/i)).toBeInTheDocument();
   });
 
@@ -209,12 +215,21 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(screen.getByRole('button', { name: 'Zoology' })).toBeInTheDocument();
   });
 
-  it('protects AdminPage for students, unlocks 5 CMS tabs including Question Bank, and persists Demo Admin changes', async () => {
+  it('protects AdminPage for students, unlocks all 6 Admin Console modules and chapter CMS tabs', async () => {
     renderWithProviders('/admin');
     expect(await screen.findByText(/Admin Access Required/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Enable Demo Admin Role/i }));
 
+    const moduleNav = await screen.findByRole('navigation', { name: 'Admin Console modules' });
+    expect(within(moduleNav).getByRole('button', { name: 'Overview' })).toBeInTheDocument();
+    expect(within(moduleNav).getByRole('button', { name: 'Users' })).toBeInTheDocument();
+    expect(within(moduleNav).getByRole('button', { name: 'Plans' })).toBeInTheDocument();
+    expect(within(moduleNav).getByRole('button', { name: 'Syllabus' })).toBeInTheDocument();
+    expect(within(moduleNav).getByRole('button', { name: 'Q-Bank' })).toBeInTheDocument();
+    expect(within(moduleNav).getByRole('button', { name: 'Access' })).toBeInTheDocument();
+
+    fireEvent.click(within(moduleNav).getByRole('button', { name: 'Syllabus' }));
     fireEvent.click(await screen.findByRole('button', { name: /Units and Measurements/ }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Chapters' })).toBeInTheDocument();
@@ -233,6 +248,10 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Question Bank' }));
     expect(await screen.findByText(/Browse & Edit Questions/i)).toBeInTheDocument();
     expect(screen.getByText(/Reported Issues/i)).toBeInTheDocument();
+
+    fireEvent.click(within(moduleNav).getByRole('button', { name: 'Access' }));
+    expect(await screen.findByText(/Subscription Feature Gates/i)).toBeInTheDocument();
+    expect(screen.getByText(/User Roles & Account Suspension/i)).toBeInTheDocument();
   });
 
   it('separates full and partial papers and passes the partial year to practice', async () => {

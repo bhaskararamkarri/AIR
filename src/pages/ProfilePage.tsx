@@ -1,27 +1,28 @@
-import { isSupabaseConfigured } from '../lib/supabase';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpenCheck,
   ChevronRight,
   Flame,
-  LogOut,
-  RotateCcw,
-  Shield,
   Target,
   TrendingUp,
-  User,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AuthScreen } from '../components/auth/AuthScreen';
 import { TestResultView } from '../components/cbt/TestResultView';
 import { MobileShell } from '../components/layout/MobileShell';
+import {
+  AccuracyTrendCard,
+  Attendance30Grid,
+  CourseCompletionDonut,
+} from '../components/portal/AnalyticsCharts';
+import { SettingsPanel } from '../components/portal/SettingsPanel';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
 import { useAuth } from '../contexts/AuthContext';
-import { lastReadHref } from '../lib/api';
 import { computeStreakMetrics, computeStudentPerformance } from '../lib/analytics';
 import {
   getLastReadChapter,
+  lastReadHref,
   listChapterProgress,
   listChaptersWithCounts,
   listQuestionBookmarks,
@@ -29,10 +30,10 @@ import {
   listStudyActivityDates,
   listTestAttempts,
   loadTestQuestions,
-  resetLocalDemoData,
   submitQuestionReport,
   toggleQuestionBookmark,
 } from '../lib/api';
+import { isSupabaseConfigured } from '../lib/supabase';
 import {
   SUBJECT_META,
   type ChapterProgressStatus,
@@ -51,17 +52,10 @@ const MASTERY_LABELS: Record<ChapterProgressStatus, string> = {
 };
 
 export function ProfilePage() {
-  const {
-    user,
-    profile,
-    isDemoMode,
-    isAdmin,
-    signOut,
-    updateProfile,
-    setDemoRole,
-  } = useAuth();
+  const { user, isDemoMode } = useAuth();
+  const [searchParams] = useSearchParams();
+  const openSettingsTab = searchParams.get('tab') === 'settings';
 
-  const [targetYear, setTargetYear] = useState<number>(profile?.target_year ?? 2026);
   const [attempts, setAttempts] = useState<TestAttempt[]>([]);
   const [chapters, setChapters] = useState<ChapterWithCounts[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, ChapterProgressStatus>>({});
@@ -79,10 +73,6 @@ export function ProfilePage() {
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (profile?.target_year) setTargetYear(profile.target_year);
-  }, [profile?.target_year]);
 
   const loadProfileData = useCallback(async () => {
     setLoadError(null);
@@ -116,13 +106,14 @@ export function ProfilePage() {
   }, [user?.id]);
 
   useEffect(() => {
-    loadProfileData();
+    void loadProfileData();
+    const onRefresh = () => void loadProfileData();
+    window.addEventListener('air:refresh', onRefresh);
+    return () => window.removeEventListener('air:refresh', onRefresh);
   }, [loadProfileData]);
 
   const chapterTitles = useMemo(() => new Map(chapters.map((c) => [c.id, c.title])), [chapters]);
-
   const bookmarkedIds = useMemo(() => new Set(bookmarks.map((b) => b.question_id)), [bookmarks]);
-
   const streak = useMemo(() => computeStreakMetrics(studyDates), [studyDates]);
 
   const performance = useMemo(() => {
@@ -194,8 +185,12 @@ export function ProfilePage() {
   const handleToggleBookmark = async (questionId: string) => {
     setError(null);
     let next: boolean;
-    try { next = await toggleQuestionBookmark(user?.id ?? null, questionId, 'manual'); }
-    catch { setError('Bookmark could not be saved. Select the bookmark again to retry.'); return; }
+    try {
+      next = await toggleQuestionBookmark(user?.id ?? null, questionId, 'manual');
+    } catch {
+      setError('Bookmark could not be saved. Select the bookmark again to retry.');
+      return;
+    }
     setBookmarks((prev) => {
       if (next) {
         if (prev.some((b) => b.question_id === questionId)) return prev;
@@ -226,13 +221,6 @@ export function ProfilePage() {
     });
   };
 
-  const handleTargetYearSave = async (yr: number) => {
-    try { await updateProfile({ target_year: yr }); }
-    catch { setError('Could not save your target year. Select it again to retry.'); return; }
-    setTargetYear(yr);
-    setNotice(`Target NEET year set to ${yr}`);
-  };
-
   if (reviewAttempt) {
     return (
       <MobileShell title="Attempt Review" showBack>
@@ -240,19 +228,19 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => setReviewAttempt(null)}
-            className="interactive-control inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)]"
+            className="interactive-control air-glass-pill inline-flex h-10 items-center gap-2 px-3.5 text-xs font-semibold text-[var(--text-primary)]"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
             <span>Back to Profile &amp; History</span>
           </button>
 
           {error && <p role="alert">{error}</p>}
           {reviewLoading ? (
-            <div className="surface-card rounded-xl p-6 text-center text-sm text-[var(--text-secondary)]">
+            <div className="air-bento-card p-6 text-center text-sm text-[var(--text-secondary)]">
               Loading attempt solutions
             </div>
           ) : reviewQuestions.length === 0 ? (
-            <div className="surface-card rounded-xl p-6 text-center text-xs text-[var(--text-secondary)]">
+            <div className="air-bento-card p-6 text-center text-xs text-[var(--text-secondary)]">
               Questions for this attempt are no longer available
             </div>
           ) : (
@@ -275,65 +263,88 @@ export function ProfilePage() {
   }
 
   const recent = getLastReadChapter(user?.id);
+
   return (
-    <MobileShell title="Profile">
+    <MobileShell title="Profile" editorialGreeting onRefresh={loadProfileData}>
       <div className="space-y-6">
         {loadError && <ErrorBanner message={loadError} onRetry={loadProfileData} />}
 
-        <h1 className="study-title">Your study progress</h1>
+        <h2 className="study-title !text-xl sm:!text-2xl">Your study progress</h2>
+
         {error && (
-          <p role="alert" className="rounded-lg border border-[var(--semantic-neg)]/40 bg-[var(--semantic-neg-soft)] p-3 text-xs text-[var(--semantic-neg)]">
+          <p
+            role="alert"
+            className="rounded-2xl border border-[var(--semantic-neg)]/40 bg-[var(--semantic-neg-soft)] p-3 text-xs text-[var(--semantic-neg)]"
+          >
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className="rounded-lg border border-[var(--semantic-pos)]/40 bg-[var(--semantic-pos-soft)] p-3 text-xs text-[var(--semantic-pos)]">
+          <p
+            role="status"
+            className="rounded-2xl border border-[var(--semantic-pos)]/40 bg-[var(--semantic-pos-soft)] p-3 text-xs text-[var(--semantic-pos)]"
+          >
             {notice}
           </p>
         )}
-            {/* Supabase Auth Form (shown when configured and signed out) */}
-            {!isSupabaseConfigured && !isDemoMode && <p>Account sign-in is unavailable on this installation.</p>}
-            {isSupabaseConfigured && !user && <AuthScreen variant="card" />}
 
-        <Link
-          className="study-row study-list"
-          to={
-            recent
-              ? lastReadHref(recent)
-              : '/subjects/all'
-          }
-        >
-          <span>
-            <strong>{recent ? 'Continue studying' : 'Choose a subject'}</strong>
-            {recent && <small>{recent.title}{recent.slide && ' · Slide ' + recent.slide}</small>}
-          </span>
-          <ChevronRight size={18} />
-        </Link>
-        {attempts[0] && (
-          <section className="study-section">
-            <h2>Latest result</h2>
-            <button
-              className="study-row study-list"
-              onClick={() => handleOpenAttemptReview(attempts[0])}
+        {!isSupabaseConfigured && !isDemoMode && (
+          <p>Account sign-in is unavailable on this installation.</p>
+        )}
+        {isSupabaseConfigured && !user && <AuthScreen variant="card" />}
+
+        <div className={`grid gap-3 ${attempts[0] ? 'md:grid-cols-2' : ''}`}>
+          <div className="study-list">
+            <Link
+              className="study-row"
+              to={recent ? lastReadHref(recent) : '/subjects/all'}
             >
               <span>
-                <strong>{resolveAttemptTitle(attempts[0])}</strong>
-                <small>
-                  {attempts[0].score} / {attempts[0].max_score} marks
-                </small>
+                <strong>{recent ? 'Continue studying' : 'Choose a subject'}</strong>
+                {recent && (
+                  <small>
+                    {recent.title}
+                    {recent.slide && ' · Slide ' + recent.slide}
+                  </small>
+                )}
               </span>
               <ChevronRight size={18} />
-            </button>
-          </section>
-        )}
+            </Link>
+          </div>
 
+          {attempts[0] && (
+            <div className="study-list">
+              <button
+                className="study-row"
+                onClick={() => handleOpenAttemptReview(attempts[0])}
+              >
+                <span>
+                  <strong>Latest result · {resolveAttemptTitle(attempts[0])}</strong>
+                  <small>
+                    {attempts[0].score} / {attempts[0].max_score} marks ({attempts[0].accuracy}% acc)
+                  </small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Visual Analytics Dashboard Bento Grid (mirrors Android ProfileViews & DashboardCharts) */}
+        <section className="grid gap-4 lg:grid-cols-2">
+          <CourseCompletionDonut performance={performance} />
+          <div className="grid gap-4">
+            <AccuracyTrendCard attempts={attempts} />
+            <Attendance30Grid studyDates={studyDates} streak={streak} />
+          </div>
+        </section>
 
         {/* Subject Performance & Chapter Completion */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
-              <h2 className="text-sm font-medium text-[var(--text-primary)]">
+              <Target className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
                 Subject performance &amp; syllabus completion
               </h2>
             </div>
@@ -342,23 +353,23 @@ export function ProfilePage() {
             </span>
           </div>
 
-          <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
+          <div className="surface-card divide-y divide-[var(--border-subtle)] overflow-hidden">
             {performance.subjectPerformance.map((sub) => {
               const meta = SUBJECT_META[sub.subject];
               return (
                 <Link
                   to={'/subjects/' + sub.subject}
                   key={sub.subject}
-                  className="block space-y-2 px-4 py-3.5"
+                  className="block space-y-2 px-4 py-3.5 hover:bg-[var(--accent-soft)]/35 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: meta.dotColor }}
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: `var(--${sub.subject}-ink)` }}
                       />
-                      <span className="text-sm font-medium text-[var(--text-primary)]">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
                         {sub.label}
                       </span>
                     </div>
@@ -368,12 +379,12 @@ export function ProfilePage() {
                           ? `${sub.accuracy}% acc (${sub.correct}/${sub.attempted})`
                           : 'No questions solved'}
                       </span>
-                      <span className="font-medium text-[var(--text-primary)]">
+                      <span className="font-semibold text-[var(--text-primary)]">
                         {sub.completedChapters}/{sub.totalChapters} ch
                       </span>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                     <div
                       className="h-full rounded-full transition-[width] duration-300"
                       style={{
@@ -391,9 +402,7 @@ export function ProfilePage() {
         <details className="study-disclosure">
           <summary>Study activity</summary>
           <div className="space-y-4">
-            {' '}
-            {/* Daily Streak & Consistency */}
-            <section className="surface-card rounded-xl p-5 space-y-4">
+            <section className="air-bento-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Flame
@@ -404,12 +413,12 @@ export function ProfilePage() {
                     }`}
                     strokeWidth={1.75}
                   />
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  <h2 className="text-sm font-bold text-[var(--text-primary)]">
                     Daily streak &amp; consistency
                   </h2>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                     streak.studiedToday
                       ? 'border-[var(--semantic-pos)]/30 bg-[var(--semantic-pos-soft)] text-[var(--semantic-pos)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
@@ -426,21 +435,21 @@ export function ProfilePage() {
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 p-3">
                   <p className="text-xs text-[var(--text-secondary)]">Current streak</p>
-                  <p className="mt-1 font-mono text-lg font-medium text-[var(--text-primary)] tabular-nums">
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)] tabular-nums">
                     {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'}
                   </p>
                 </div>
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 p-3">
                   <p className="text-xs text-[var(--text-secondary)]">Longest streak</p>
-                  <p className="mt-1 font-mono text-lg font-medium text-[var(--text-primary)] tabular-nums">
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)] tabular-nums">
                     {streak.longestStreak} {streak.longestStreak === 1 ? 'day' : 'days'}
                   </p>
                 </div>
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 p-3">
                   <p className="text-xs text-[var(--text-secondary)]">30-day consistency</p>
-                  <p className="mt-1 font-mono text-lg font-medium text-[var(--accent-primary)] tabular-nums">
+                  <p className="mt-1 font-mono text-lg font-semibold text-[var(--accent-primary)] tabular-nums">
                     {streak.consistencyPct}%
                   </p>
                 </div>
@@ -462,21 +471,21 @@ export function ProfilePage() {
                     <div
                       key={day.date}
                       title={`${day.date}: ${day.active ? 'Attended' : 'Missed'}`}
-                      className={`h-5 rounded-sm border ${
+                      className={`h-5 rounded-md border ${
                         day.active
                           ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50'
                       }`}
                     />
                   ))}
                 </div>
               </div>
             </section>
-            {/* Overall Scores & Syllabus Completion */}
+
             <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <div className="surface-card rounded-xl p-4">
+              <div className="air-bento-card p-4">
                 <p className="text-xs text-[var(--text-secondary)]">Tests attempted</p>
-                <p className="mt-1 font-mono text-xl font-medium text-[var(--text-primary)] tabular-nums">
+                <p className="mt-1 font-mono text-xl font-bold text-[var(--text-primary)] tabular-nums">
                   {performance.totalAttempts}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)] tabular-nums">
@@ -484,9 +493,9 @@ export function ProfilePage() {
                 </p>
               </div>
 
-              <div className="surface-card rounded-xl p-4">
+              <div className="air-bento-card p-4">
                 <p className="text-xs text-[var(--text-secondary)]">Overall accuracy</p>
-                <p className="mt-1 font-mono text-xl font-medium text-[var(--text-primary)] tabular-nums">
+                <p className="mt-1 font-mono text-xl font-bold text-[var(--text-primary)] tabular-nums">
                   {performance.overallAccuracy}%
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)] tabular-nums">
@@ -494,9 +503,9 @@ export function ProfilePage() {
                 </p>
               </div>
 
-              <div className="surface-card rounded-xl p-4">
+              <div className="air-bento-card p-4">
                 <p className="text-xs text-[var(--text-secondary)]">Best full mock</p>
-                <p className="mt-1 font-mono text-xl font-medium text-[var(--accent-primary)] tabular-nums">
+                <p className="mt-1 font-mono text-xl font-bold text-[var(--accent-primary)] tabular-nums">
                   {performance.bestFullScore !== null ? `${performance.bestFullScore}/720` : '—'}
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)] tabular-nums">
@@ -505,9 +514,9 @@ export function ProfilePage() {
                 </p>
               </div>
 
-              <div className="surface-card rounded-xl p-4">
+              <div className="air-bento-card p-4">
                 <p className="text-xs text-[var(--text-secondary)]">Chapters completed</p>
-                <p className="mt-1 font-mono text-xl font-medium text-[var(--semantic-pos)] tabular-nums">
+                <p className="mt-1 font-mono text-xl font-bold text-[var(--semantic-pos)] tabular-nums">
                   {performance.masteryCounts.completedCount}/
                   {performance.masteryCounts.totalChapters || 79}
                 </p>
@@ -517,31 +526,26 @@ export function ProfilePage() {
                 </p>
               </div>
             </section>
-            {/* Actionable Coaching Guide: What to Improve */}
+
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.5} />
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
-                    What to improve
-                  </h2>
+                  <TrendingUp className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={1.75} />
+                  <h2 className="text-sm font-bold text-[var(--text-primary)]">What to improve</h2>
                 </div>
                 <span className="text-xs text-[var(--text-muted)]">Personal coaching plan</span>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {performance.improvementGuide.map((tip) => (
-                  <div
-                    key={tip.id}
-                    className="surface-card flex flex-col justify-between gap-3 rounded-xl p-4"
-                  >
+                  <div key={tip.id} className="air-bento-card flex flex-col justify-between gap-3 p-4">
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-medium text-[var(--text-primary)]">
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                           {tip.title}
                         </h3>
                         <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             tip.priority === 'high'
                               ? 'bg-[var(--semantic-neg-soft)] text-[var(--semantic-neg)]'
                               : tip.priority === 'medium'
@@ -562,7 +566,7 @@ export function ProfilePage() {
                     </div>
                     <Link
                       to={tip.actionTo}
-                      className="interactive-control inline-flex items-center gap-1 self-start text-xs font-medium text-[var(--accent-primary)] hover:underline"
+                      className="interactive-control inline-flex items-center gap-1 self-start text-xs font-semibold text-[var(--accent-primary)] hover:underline"
                     >
                       <span>{tip.actionLabel}</span>
                       <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -573,26 +577,22 @@ export function ProfilePage() {
             </section>
           </div>
         </details>
+
         <details className="study-disclosure">
           <summary>Chapter completion</summary>
           <div className="space-y-4">
-            {' '}
-            {/* Chapter Attempts & Completion Ledger */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <BookOpenCheck
-                    className="h-4 w-4 text-[var(--text-secondary)]"
-                    strokeWidth={1.5}
-                  />
-                  <h2 className="text-sm font-medium text-[var(--text-primary)]">
+                  <BookOpenCheck className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     Chapter attempts &amp; completion
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAllChapters((prev) => !prev)}
-                  className="interactive-control text-xs font-medium text-[var(--accent-primary)]"
+                  className="interactive-control text-xs font-semibold text-[var(--accent-primary)]"
                 >
                   {showAllChapters
                     ? 'Show active chapters'
@@ -606,17 +606,17 @@ export function ProfilePage() {
                 onChange={(e) => setChapterSearch(e.target.value)}
                 placeholder="Filter chapters by title or subject"
                 aria-label="Filter chapter attempts"
-                className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
               />
 
-              <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
+              <div className="surface-card divide-y divide-[var(--border-subtle)] overflow-hidden">
                 {filteredChapters.map((ch) => {
                   const code = `${SUBJECT_META[ch.subject].code} ${ch.classLevel}.${String(ch.chapterNumber).padStart(2, '0')}`;
                   return (
                     <Link
                       key={ch.chapterId}
                       to={`/chapter/${ch.slug}`}
-                      className="interactive-control flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--bg-elevated)]/60"
+                      className="interactive-control flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--accent-soft)]/35"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)] tabular-nums">
@@ -625,24 +625,24 @@ export function ProfilePage() {
                           <span
                             className={
                               ch.masteryStatus === 'mastered'
-                                ? 'font-medium text-[var(--semantic-pos)]'
+                                ? 'font-semibold text-[var(--semantic-pos)]'
                                 : ch.masteryStatus === 'revised'
-                                  ? 'font-medium text-[var(--accent-primary)]'
+                                  ? 'font-semibold text-[var(--accent-primary)]'
                                   : ch.masteryStatus === 'reading'
-                                    ? 'font-medium text-[var(--semantic-warn)]'
+                                    ? 'font-semibold text-[var(--semantic-warn)]'
                                     : ''
                             }
                           >
                             {MASTERY_LABELS[ch.masteryStatus]}
                           </span>
                         </div>
-                        <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                        <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                           {ch.title}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2.5 text-right font-mono tabular-nums">
                         <div>
-                          <p className="text-xs font-medium text-[var(--accent-primary)]">
+                          <p className="text-xs font-semibold text-[var(--accent-primary)]">
                             {ch.drillAttempts} {ch.drillAttempts === 1 ? 'attempt' : 'attempts'}
                           </p>
                           <p className="text-xs text-[var(--text-secondary)]">
@@ -651,10 +651,7 @@ export function ProfilePage() {
                               : 'Not practiced'}
                           </p>
                         </div>
-                        <ChevronRight
-                          className="h-4 w-4 text-[var(--text-muted)]"
-                          strokeWidth={1.5}
-                        />
+                        <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                       </div>
                     </Link>
                   );
@@ -663,34 +660,33 @@ export function ProfilePage() {
             </section>
           </div>
         </details>
+
         <details className="study-disclosure">
           <summary>Full attempt history</summary>
           <div className="space-y-4">
-            {' '}
-            {/* Attempt History (Clickable for Solution Review) */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-medium text-[var(--text-primary)]">Attempt history</h2>
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">Attempt history</h2>
                 <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                   {attempts.length} recorded
                 </span>
               </div>
 
               {attempts.length === 0 ? (
-                <div className="surface-card rounded-xl p-5 text-xs text-[var(--text-secondary)]">
+                <div className="air-bento-card p-5 text-xs text-[var(--text-secondary)]">
                   Complete a mock test or chapter PYQ drill to record scores and accuracy
                 </div>
               ) : (
-                <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
+                <div className="surface-card divide-y divide-[var(--border-subtle)] overflow-hidden">
                   {attempts.map((a) => (
                     <button
                       key={a.id}
                       type="button"
                       onClick={() => handleOpenAttemptReview(a)}
-                      className="interactive-control flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--bg-elevated)]/60"
+                      className="interactive-control flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[var(--accent-soft)]/35"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                        <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                           {resolveAttemptTitle(a)}
                         </p>
                         <p className="mt-0.5 font-mono text-xs text-[var(--text-secondary)] tabular-nums">
@@ -700,15 +696,12 @@ export function ProfilePage() {
                       </div>
                       <div className="flex shrink-0 items-center gap-2.5">
                         <div className="text-right font-mono tabular-nums">
-                          <p className="text-sm font-medium text-[var(--accent-primary)]">
+                          <p className="text-sm font-semibold text-[var(--accent-primary)]">
                             {a.score}/{a.max_score}
                           </p>
                           <p className="text-xs text-[var(--text-secondary)]">{a.accuracy}% acc</p>
                         </div>
-                        <ChevronRight
-                          className="h-4 w-4 text-[var(--text-muted)]"
-                          strokeWidth={1.5}
-                        />
+                        <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                       </div>
                     </button>
                   ))}
@@ -717,120 +710,30 @@ export function ProfilePage() {
             </section>
           </div>
         </details>
-        <details className="study-disclosure">
+
+        <details className="study-disclosure" open={openSettingsTab}>
           <summary>Account settings</summary>
           <div className="space-y-4">
-            {/* Identity / Role Card */}
-            <section className="surface-card rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
-                    <User className="h-5 w-5" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                      {profile?.full_name || user?.email || user?.phone || 'Guest aspirant'}
-                    </h2>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {user?.email || user?.phone || `${profile?.role ?? 'Guest'} account`}
-                    </p>
-                  </div>
-                </div>
-
-                {user && !isDemoMode && (
-                  <button
-                    type="button"
-                    onClick={signOut}
-                    className="interactive-control flex h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)]"
-                  >
-                    <LogOut className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />
-                    <span>Sign out</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
-                <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  Target exam year
-                </span>
-                <div className="flex gap-1.5">
-                  {[2026, 2027, 2028, 2029].map((yr) => (
-                    <button
-                      key={yr}
-                      type="button"
-                      disabled={!user && !isDemoMode}
-                      onClick={() => handleTargetYearSave(yr)}
-                      className={`interactive-control min-h-[36px] rounded-lg border px-3 font-mono text-xs font-medium tabular-nums ${
-                        targetYear === yr
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {yr}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {isDemoMode && (
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-3">
-                  <p className="text-xs font-medium text-[var(--text-secondary)]">
-                    Local browser session role
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDemoRole('student')}
-                      className={`interactive-control min-h-[40px] rounded-lg border text-xs font-medium ${
-                        !isAdmin
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      Student View
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDemoRole('admin')}
-                      className={`interactive-control min-h-[40px] rounded-lg border text-xs font-medium ${
-                        isAdmin
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      Admin View
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await resetLocalDemoData();
-                      setAttempts([]);
-                      setBookmarks([]);
-                      setProgressMap({});
-                      setStudyDates([]);
-                      setQuestionsById(new Map());
-                      setNotice('Local study store reset to default 79-chapter baseline');
-                    }}
-                    className="interactive-control flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  >
-                    <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
-                    <span>Reset local data</span>
-                  </button>
-                </div>
-              )}
-
-              {isAdmin && (
-                <Link
-                  to="/admin"
-                  className="interactive-control flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--cta-bg)] px-4 text-sm font-medium text-[var(--cta-fg)]"
-                >
-                  <Shield className="h-4 w-4" strokeWidth={1.5} />
-                  <span>Open Admin Dashboard</span>
-                </Link>
-              )}
-            </section>
-            <a className="study-up" href="/subject-icons/credits.txt">Font and icon credits</a>
+            <SettingsPanel
+              onNotice={(m) => {
+                setError(null);
+                setNotice(m);
+              }}
+              onError={(m) => {
+                setNotice(null);
+                setError(m);
+              }}
+              onResetDemo={async () => {
+                setAttempts([]);
+                setBookmarks([]);
+                setProgressMap({});
+                setStudyDates([]);
+                setQuestionsById(new Map());
+              }}
+            />
+            <a className="study-up" href="/subject-icons/credits.txt">
+              Font and icon credits
+            </a>
           </div>
         </details>
       </div>

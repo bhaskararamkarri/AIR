@@ -43,6 +43,32 @@ export interface Profile {
   full_name: string | null;
   role: UserRole;
   target_year: number | null;
+  is_suspended?: boolean | null;
+  created_at: string;
+}
+
+export type SubscriptionTier = 'free' | 'plus' | 'pro';
+export type FeatureGateKey = 'slides' | 'mindmaps' | 'full_pyq_mocks' | 'unlimited_practice';
+
+export interface FeatureGateConfig {
+  feature_key: FeatureGateKey;
+  min_tier: SubscriptionTier;
+  updated_at?: string;
+}
+
+export interface AdminUserSummary {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  role: UserRole;
+  target_year: number | null;
+  is_suspended: boolean;
+  tier: SubscriptionTier;
+  expires_at: string | null;
+  notes: string | null;
+  attempts_count: number;
+  last_sign_in_at: string | null;
   created_at: string;
 }
 

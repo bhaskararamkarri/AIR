@@ -1,35 +1,37 @@
-import { GlassBadge } from '../components/liquid-glass/glass-badge';
-import { SubjectIcon } from '../components/portal/SubjectIcon';
-import { SUBJECT_META } from '../types/database';
-import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ListChecks } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { GlassBadge } from '../components/liquid-glass/glass-badge';
 import { MobileShell } from '../components/layout/MobileShell';
 import { StudyPicker } from '../components/portal/StudyPicker';
-import { useCatalog } from '../lib/catalog';
+import { SubjectIcon } from '../components/portal/SubjectIcon';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
-import { getLastReadChapter, lastReadHref } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
+import { getLastReadChapter, lastReadHref } from '../lib/api';
+import { useCatalog } from '../lib/catalog';
+import { SUBJECT_META } from '../types/database';
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
   const searching = !!params.get('q')?.trim();
-  const catalog = useCatalog(searching);
+  const catalog = useCatalog(true);
   const { user, profile, loading } = useAuth();
   const recent = loading ? null : getLastReadChapter(user?.id);
+
   return (
-    <MobileShell title="Home">
+    <MobileShell title="Home" editorialGreeting onRefresh={catalog.retry}>
       <div className="study-page">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="study-title">Study library</h1>
+        <header className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <h2 className="study-title !text-xl sm:!text-2xl">Study library</h2>
           {user && profile?.target_year && (
             <Link
               to="/profile"
-              className="interactive-control inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1 font-mono text-xs font-medium text-[var(--accent-primary)] tabular-nums hover:border-[var(--border-strong)]"
+              className="interactive-control air-glass-pill inline-flex items-center px-3 py-1 font-mono text-xs font-semibold text-[var(--accent-primary)] tabular-nums hover:border-[var(--border-strong)]"
             >
               <GlassBadge speed={0}>{'NEET ' + profile.target_year}</GlassBadge>
             </Link>
           )}
         </header>
+
         <StudyPicker
           rows={catalog.rows}
           showCounts={false}
@@ -42,49 +44,54 @@ export function HomePage() {
               : '/subjects/' + (subject ?? 'all') + (level ? '?class=' + level : '')
           }
         />
+
         {searching && catalog.error && (
           <ErrorBanner message={catalog.error} onRetry={catalog.retry} />
         )}
-        {!searching && recent && (
-          <section className="study-section">
-            <h2>Continue studying</h2>
-            <div className="study-list">
-              <Link
-                className="study-row"
-                to={lastReadHref(recent)}
-              >
-                <SubjectIcon subject={recent.subject} />
-                <span>
-                  <strong>{recent.title}</strong>
-                  <small>{SUBJECT_META[recent.subject]?.label ?? recent.subject}{recent.slide && ' · Slide ' + recent.slide}</small>
-                </span>
-                <ArrowRight size={18} />
-              </Link>
-            </div>
-          </section>
-        )}
+
         {!searching && (
-          <section className="study-section">
-            <h2>Exams</h2>
-            <div className="study-list">
-              <Link className="study-row" to="/tests?kind=papers">
-                <CalendarDays />
-                <span>
-                  <strong>Previous-year papers</strong>
-                  <small>Choose a paper by year</small>
-                </span>
-                <ArrowRight size={18} />
-              </Link>
-              <Link className="study-row" to="/tests?kind=practice">
-                <ListChecks />
-                <span>
-                  <strong>Chapter practice</strong>
-                  <small>Practise questions from one chapter</small>
-                </span>
-                <ArrowRight size={18} />
-              </Link>
-            </div>
-          </section>
+          <div className={`grid gap-5 ${recent ? 'md:grid-cols-2 md:items-start' : ''}`}>
+            {recent && (
+              <section className="study-section">
+                <h2>Continue studying</h2>
+                <div className="study-list">
+                  <Link className="study-row" to={lastReadHref(recent)}>
+                    <SubjectIcon subject={recent.subject} />
+                    <span>
+                      <strong>{recent.title}</strong>
+                      <small>
+                        {SUBJECT_META[recent.subject]?.label ?? recent.subject}
+                        {recent.slide && ' · Slide ' + recent.slide}
+                      </small>
+                    </span>
+                    <ArrowRight size={18} />
+                  </Link>
+                </div>
+              </section>
+            )}
+
+            <section className="study-section">
+              <h2>Exams</h2>
+              <div className="study-list">
+                <Link className="study-row" to="/tests?kind=papers">
+                  <CalendarDays />
+                  <span>
+                    <strong>Previous-year papers</strong>
+                    <small>Choose a paper by year</small>
+                  </span>
+                  <ArrowRight size={18} />
+                </Link>
+                <Link className="study-row" to="/tests?kind=practice">
+                  <ListChecks />
+                  <span>
+                    <strong>Chapter practice</strong>
+                    <small>Practise questions from one chapter</small>
+                  </span>
+                  <ArrowRight size={18} />
+                </Link>
+              </div>
+            </section>
+          </div>
         )}
       </div>
     </MobileShell>

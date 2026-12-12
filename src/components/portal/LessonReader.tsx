@@ -2,6 +2,7 @@ import { GlassAccordion, GlassAccordionList, GlassAccordionItem, GlassAccordionT
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import type { Lesson } from '../../lib/outline';
 import { lessonHref } from '../../lib/catalogModel';
 import { MarkdownMath } from '../shared/MarkdownMath';
@@ -15,7 +16,8 @@ export function LessonReader({
   lessons: Lesson[];
   selected: string | null;
 }) {
-  const [recall, setRecall] = useState(false);
+  const { defaultActiveRecall } = useTheme();
+  const [recall, setRecall] = useState(defaultActiveRecall);
   const RecallIcon = recall ? EyeOff : Eye;
   const { hash } = useLocation();
   const index = lessons.findIndex((item) => item.id === selected);

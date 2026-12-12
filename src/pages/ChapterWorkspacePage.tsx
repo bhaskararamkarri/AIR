@@ -10,6 +10,8 @@ import { PracticeSetup } from '../components/portal/PracticeSetup';
 import { SynopsisViewer } from '../components/portal/SynopsisViewer';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
 import { useAuth } from '../contexts/AuthContext';
+import { FeatureGateLock } from '../components/portal/FeatureGateLock';
+import { useFeatureAccess } from '../lib/featureGates';
 import {
   getChapterWorkspaceData,
   listChapterProgress,
@@ -25,6 +27,8 @@ export function ChapterWorkspacePage() {
   const [params] = useSearchParams();
   const { hash } = useLocation();
   const { user } = useAuth();
+  const slidesGate = useFeatureAccess('slides');
+  const mindmapsGate = useFeatureAccess('mindmaps');
   const [data, setData] = useState<Awaited<ReturnType<typeof getChapterWorkspaceData>>>();
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -152,9 +156,17 @@ export function ChapterWorkspacePage() {
           ))}
         </nav>
         {viewingSlides ? (
-          <ChapterSlides key={chapter.id + ':' + (user?.id ?? '')} chapterId={chapter.id}
-            slug={slug} title={chapter.title} subject={chapter.subject}
-            userId={user?.id} accent={'var(--' + chapter.subject + '-ink)'} />
+          !slidesGate.allowed ? (
+            <FeatureGateLock
+              feature="slides"
+              requiredTier={slidesGate.requiredTier}
+              userTier={slidesGate.userTier}
+            />
+          ) : (
+            <ChapterSlides key={chapter.id + ':' + (user?.id ?? '')} chapterId={chapter.id}
+              slug={slug} title={chapter.title} subject={chapter.subject}
+              userId={user?.id} accent={'var(--' + chapter.subject + '-ink)'} />
+          )
         ) : tab === 'practice' ? (
           <PracticeSetup chapter={chapter} questions={data.questions} />
         ) : tab === 'revision' ? (
@@ -169,7 +181,15 @@ export function ChapterWorkspacePage() {
             {!!data.mindmaps.length && (
               <details className="study-disclosure" name="revision">
                 <summary>Mind maps ({data.mindmaps.length})</summary>
-                <MindmapViewer mindmaps={data.mindmaps} />
+                {!mindmapsGate.allowed ? (
+                  <FeatureGateLock
+                    feature="mindmaps"
+                    requiredTier={mindmapsGate.requiredTier}
+                    userTier={mindmapsGate.userTier}
+                  />
+                ) : (
+                  <MindmapViewer mindmaps={data.mindmaps} />
+                )}
               </details>
             )}
             {!data.synopsis && !data.mindmaps.length && <p>No revision resources yet.</p>}

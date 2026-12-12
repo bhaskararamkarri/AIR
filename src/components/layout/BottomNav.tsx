@@ -1,5 +1,7 @@
-import { BookOpen, ClipboardCheck, Home, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen, ClipboardCheck, Home, Search, Shield, User } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const PRIMARY_NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, match: (p: string) => p === '/' },
@@ -19,20 +21,53 @@ export const PRIMARY_NAV_ITEMS = [
     to: '/profile',
     label: 'Profile',
     icon: User,
-    match: (p: string) => p.startsWith('/profile') || p.startsWith('/admin'),
+    match: (p: string) => p.startsWith('/profile'),
   },
 ];
 
-export function BottomNav() {
+export const ADMIN_NAV_ITEM = {
+  to: '/admin',
+  label: 'Admin',
+  icon: Shield,
+  match: (p: string) => p.startsWith('/admin'),
+};
+
+export function BottomNav({ onOpenSearch }: { onOpenSearch?: () => void }) {
   const { pathname } = useLocation();
+  const { isAdmin } = useAuth();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const isField = (target: EventTarget | null) =>
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement;
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (isField(e.target)) setKeyboardOpen(true);
+    };
+    const onFocusOut = () => {
+      setTimeout(() => {
+        if (!isField(document.activeElement)) setKeyboardOpen(false);
+      }, 80);
+    };
+    window.addEventListener('focusin', onFocusIn);
+    window.addEventListener('focusout', onFocusOut);
+    return () => {
+      window.removeEventListener('focusin', onFocusIn);
+      window.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+
+  const items = isAdmin ? [...PRIMARY_NAV_ITEMS, ADMIN_NAV_ITEM] : PRIMARY_NAV_ITEMS;
 
   return (
-    <nav
-      aria-label="Primary Mobile Navigation"
-      className="air-glass-dock"
+    <div
+      className="air-mobile-dock-bar"
+      data-keyboard-open={keyboardOpen ? 'true' : 'false'}
     >
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-around px-2">
-        {PRIMARY_NAV_ITEMS.map((item) => {
+      <nav aria-label="Primary Mobile Navigation" className="air-glass-dock">
+        {items.map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
           return (
@@ -40,18 +75,25 @@ export function BottomNav() {
               key={item.to}
               to={item.to}
               aria-current={active ? 'page' : undefined}
-              className={`interactive-control relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-xs ${
-                active
-                  ? 'font-medium text-[var(--accent-primary)]'
-                  : 'font-normal text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
+              className="interactive-control"
             >
-              <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
-              <span>{item.label}</span>
+              <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}
-      </div>
-    </nav>
+      </nav>
+
+      {onOpenSearch && (
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label="Open Spotlight Search"
+          className="air-search-orb"
+        >
+          <Search className="h-[19px] w-[19px]" strokeWidth={1.9} />
+        </button>
+      )}
+    </div>
   );
 }

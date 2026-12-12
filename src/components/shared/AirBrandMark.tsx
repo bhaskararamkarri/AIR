@@ -3,13 +3,14 @@ import { useId } from 'react';
 interface AirBrandMarkProps {
   size?: number;
   className?: string;
+  animated?: boolean;
 }
 
 /**
- * Crisp vector brand mark for AIR: ascending growth bars under a sweeping upward arrow.
- * Uses unique SVG gradient IDs per instance so multiple marks on one page never collide.
+ * Rising glass bar-chart + sweeping arrow brand mark for AIR NEET-UG.
+ * Supports smooth animated pulse/sweep for sync and pull-to-refresh states.
  */
-export function AirBrandMark({ size = 26, className = '' }: AirBrandMarkProps) {
+export function AirBrandMark({ size = 26, className = '', animated = false }: AirBrandMarkProps) {
   const uid = useId().replace(/:/g, '');
   const bgId = `air-bg-${uid}`;
   const barFillId = `air-bar-fill-${uid}`;
@@ -23,38 +24,38 @@ export function AirBrandMark({ size = 26, className = '' }: AirBrandMarkProps) {
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden="true"
-      className={className}
+      className={`${animated ? 'animate-pulse ' : ''}${className}`.trim()}
     >
       <defs>
         <radialGradient id={bgId} cx="50%" cy="38%" r="65%">
-          <stop offset="0%" stopColor="#22262E" />
-          <stop offset="100%" stopColor="#0B0D10" />
+          <stop offset="0%" stopColor="#262328" />
+          <stop offset="100%" stopColor="#0B0B0D" />
         </radialGradient>
         <linearGradient id={barFillId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
-          <stop offset="65%" stopColor="#FFFFFF" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.03" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.54" />
+          <stop offset="65%" stopColor="#FFFFFF" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.04" />
         </linearGradient>
         <linearGradient id={barStrokeId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.86" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.1" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.14" />
         </linearGradient>
         <linearGradient id={arrowId} x1="12" y1="40" x2="52" y2="10" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#CBD5E1" stopOpacity="0.88" />
+          <stop offset="0%" stopColor="#FCA5A5" stopOpacity="0.92" />
           <stop offset="55%" stopColor="#F8FAFC" stopOpacity="0.98" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="1" />
         </linearGradient>
       </defs>
 
-      <rect width="64" height="64" rx="15" fill={`url(#${bgId})`} />
+      <rect width="64" height="64" rx="16" fill={`url(#${bgId})`} />
       <rect
         x="1"
         y="1"
         width="62"
         height="62"
-        rx="14"
+        rx="15"
         stroke="#FFFFFF"
-        strokeOpacity="0.14"
+        strokeOpacity="0.16"
         strokeWidth="1.5"
       />
 
@@ -89,5 +90,30 @@ export function AirBrandMark({ size = 26, className = '' }: AirBrandMarkProps) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+export function AirLogoRefreshPill({
+  refreshing = false,
+  onClick,
+  label = 'Refresh library data',
+}: {
+  refreshing?: boolean;
+  onClick?: () => void;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={refreshing ? 'Syncing…' : 'Sync library & profile'}
+      className="interactive-control air-glass-pill inline-flex h-10 items-center gap-2 px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+    >
+      <AirBrandMark size={20} animated={refreshing} />
+      <span className={refreshing ? 'text-[var(--accent-primary)]' : ''}>
+        {refreshing ? 'Syncing…' : 'AIR'}
+      </span>
+    </button>
   );
 }

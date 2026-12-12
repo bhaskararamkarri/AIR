@@ -1,0 +1,11 @@
+{
+  "versionCode": 3,
+  "versionName": "0.2.0",
+  "apkUrl": "https://github.com/bhaskararamkarri/AIR/releases/latest",
+  "forceUpdate": false,
+  "changelog": [
+    "Profile analytics dashboard with Liquid Glass donut & accuracy trend charts",
+    "Post-login NEET target year prompt & Account Settings name editor",
+    "Opentune Liquid Glass themes, 7 accent swatches & customization settings"
+  ]
+}

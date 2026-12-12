@@ -10,7 +10,7 @@ interface MermaidCanvasProps {
 }
 
 export function MermaidCanvas({ code, heightClass = 'h-[360px] sm:h-[460px]' }: MermaidCanvasProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const rawId = useId();
   const renderId = `mermaid_${rawId.replace(/[^a-zA-Z0-9_]/g, '')}_${theme}`;
   const [svg, setSvg] = useState<string>('');
@@ -27,7 +27,7 @@ export function MermaidCanvas({ code, heightClass = 'h-[360px] sm:h-[460px]' }: 
 
     mermaid.initialize({
       startOnLoad: false,
-      theme: theme === 'dark' ? 'dark' : 'default',
+      theme: isDark ? 'dark' : 'default',
       securityLevel: 'strict',
       flowchart: { htmlLabels: true, curve: 'basis' },
     });
@@ -50,7 +50,7 @@ export function MermaidCanvas({ code, heightClass = 'h-[360px] sm:h-[460px]' }: 
     return () => {
       cancelled = true;
     };
-  }, [code, renderId, theme]);
+  }, [code, renderId, isDark]);
 
   if (error) {
     return (
@@ -63,12 +63,12 @@ export function MermaidCanvas({ code, heightClass = 'h-[360px] sm:h-[460px]' }: 
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${heightClass}`}
+      className={`relative w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${heightClass}`}
     >
-      <TransformWrapper initialScale={1} minScale={0.4} maxScale={4} centerOnInit>
+      <TransformWrapper initialScale={1.15} minScale={0.4} maxScale={12} centerOnInit>
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
-            <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">
+            <div className="air-glass-pill absolute right-2 top-2 z-10 flex items-center gap-1 p-1">
               <button
                 type="button"
                 onClick={() => zoomIn()}

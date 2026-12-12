@@ -53,7 +53,7 @@ export function StaticMindmapCanvas({
     <div
       className={`relative w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${heightClass}`}
     >
-      <TransformWrapper initialScale={1} minScale={0.5} maxScale={5} centerOnInit>
+      <TransformWrapper initialScale={1} minScale={0.5} maxScale={10} centerOnInit>
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
             <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1">

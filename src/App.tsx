@@ -66,9 +66,32 @@ export function OAuthReturnRouter() {
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { user, isDemoMode } = useAuth();
+  const { user, profile, isDemoMode, signOut } = useAuth();
   if (isSupabaseConfigured && !isDemoMode && !user) {
     return <AuthScreen variant="gate" />;
+  }
+  if (profile?.is_suspended && profile.role !== 'admin') {
+    return (
+      <main className="air-glass-shell air-auth-shell min-h-dvh flex items-center justify-center p-4">
+        <div className="air-bento-card max-w-md w-full p-6 text-center space-y-4">
+          <h1 className="text-lg font-extrabold text-[var(--text-primary)]">
+            Account paused by AIR admin
+          </h1>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Your study account access is currently suspended. Contact your AIR administrator to
+            restore access.
+          </p>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="interactive-control h-10 rounded-full px-5 text-xs font-bold"
+            style={{ backgroundColor: 'var(--cta-bg)', color: 'var(--cta-fg)' }}
+          >
+            Sign out
+          </button>
+        </div>
+      </main>
+    );
   }
   return (
     <>

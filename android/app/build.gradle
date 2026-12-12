@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+def envFile = rootProject.file('../.env')
+def local = new Properties()
+if (envFile.isFile()) envFile.withReader('UTF-8') { local.load(it) }
+def setting = { name -> (System.getenv(name) ?: local.getProperty(name, '')).trim().replaceAll(/^["']|["']$/, '') }
+def endpoint = setting('VITE_SUPABASE_URL')
+def key = setting('VITE_SUPABASE_ANON_KEY')
+if (!(endpoint ==~ /https:\/\/[a-zA-Z0-9.-]+/)) throw new GradleException('Configure the AIR HTTPS Supabase URL.')
+def isPublic = key.startsWith('sb_publishable_')
+if (!isPublic && key.count('.') == 2) {
+    def payload = new String(Base64.urlDecoder.decode(key.split(/\./)[1]), 'UTF-8')
+    isPublic = new groovy.json.JsonSlurper().parseText(payload).role == 'anon'
+}
+if (!isPublic) throw new GradleException('Configure a public Supabase anon or publishable key.')
+
+android {
+    namespace 'dev.air.study'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.air.study'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '0.2.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        buildConfigField 'String', 'ENDPOINT', groovy.json.JsonOutput.toJson(endpoint)
+        buildConfigField 'String', 'PUBLIC_KEY', groovy.json.JsonOutput.toJson(key)
+    }
+    buildFeatures { buildConfig true }
+    testOptions.unitTests.includeAndroidResources = true
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir('../../public/fonts')
+}
+
+dependencies {
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'io.noties.markwon:core:4.6.2'
+    implementation 'io.noties.markwon:ext-tables:4.6.2'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+}

@@ -1,0 +1,23 @@
+AIR portal font and icon credits
+
+Quicksand by the Quicksand project authors. SIL Open Font License 1.1.
+The complete font license is included at /fonts/OFL.txt.
+
+Physics — Electron Logo, Kineticons by Waseem Anjum. MIT.
+https://github.com/fabwaseem/kineticons/blob/main/LICENSE
+
+Chemistry — Chemistry, Arcticons by Donnnno and contributors. CC BY-SA 4.0.
+https://github.com/Arcticons-Team/Arcticons
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Botany — Plant Fill, Phosphor Icons. MIT.
+https://github.com/phosphor-icons/core/blob/main/LICENSE
+
+Zoology — Biology, UIX Icons Sharp by MD Rakib Shekh. MIT.
+https://github.com/mdrakibshekh/uix-icons/blob/main/LICENSE
+
+Cell and microbe chapters — Bacteria Virus Cells Biology Remix, Streamline. CC BY 4.0.
+https://www.streamlinehq.com/
+https://creativecommons.org/licenses/by/4.0/
+
+The supplied SVG files retain their original artwork. Their display color comes from the active theme.

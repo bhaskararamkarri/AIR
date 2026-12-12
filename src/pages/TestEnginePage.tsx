@@ -10,6 +10,8 @@ import { TestResultView } from '../components/cbt/TestResultView';
 import { MobileShell } from '../components/layout/MobileShell';
 import { ErrorBanner } from '../components/shared/ErrorBanner';
 import { useAuth } from '../contexts/AuthContext';
+import { FeatureGateLock } from '../components/portal/FeatureGateLock';
+import { useFeatureAccess } from '../lib/featureGates';
 import {
   listQuestionBookmarks,
   loadTestQuestions,
@@ -54,6 +56,8 @@ function TestSession() {
   const { user } = useAuth();
 
   const mode: TestMode = rawMode === 'full_pyq' ? 'full_pyq' : 'chapter_drill';
+  const examGateKey = mode === 'full_pyq' ? 'full_pyq_mocks' : 'unlimited_practice';
+  const examGate = useFeatureAccess(examGateKey);
   const instantSolution = mode === 'chapter_drill' && searchParams.get('instant') === '1';
   const rawDifficulty = searchParams.get('difficulty');
   const difficultyFilter: Difficulty | null =
@@ -418,6 +422,18 @@ function TestSession() {
     setSyncWarning(null);
     initSession(questions);
   };
+
+  if (!examGate.allowed) {
+    return (
+      <MobileShell title={title} showBack hideBottomNav>
+        <FeatureGateLock
+          feature={examGateKey}
+          requiredTier={examGate.requiredTier}
+          userTier={examGate.userTier}
+        />
+      </MobileShell>
+    );
+  }
 
   if (loading) {
     return (
