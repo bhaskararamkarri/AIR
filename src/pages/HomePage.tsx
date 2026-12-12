@@ -1,6 +1,5 @@
 import { ArrowRight, CalendarDays, ListChecks } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { GlassBadge } from '../components/liquid-glass/glass-badge';
 import { MobileShell } from '../components/layout/MobileShell';
 import { StudyPicker } from '../components/portal/StudyPicker';
 import { SubjectIcon } from '../components/portal/SubjectIcon';
@@ -24,10 +23,10 @@ export function HomePage() {
           <h2 className="study-title !text-xl sm:!text-2xl">Study library</h2>
           {user && profile?.target_year && (
             <Link
-              to="/profile"
-              className="interactive-control air-glass-pill inline-flex items-center px-3 py-1 font-mono text-xs font-semibold text-[var(--accent-primary)] tabular-nums hover:border-[var(--border-strong)]"
+              to="/profile?tab=settings"
+              className="interactive-control air-target-year-pill"
             >
-              <GlassBadge speed={0}>{'NEET ' + profile.target_year}</GlassBadge>
+              {'NEET ' + profile.target_year}
             </Link>
           )}
         </header>
