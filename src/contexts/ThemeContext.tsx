@@ -8,9 +8,9 @@ export type FontChoice = 'quicksand' | 'system' | 'serif';
 
 export const THEME_MODES: readonly ThemeMode[] = ['light', 'graphite', 'oled'];
 export const themeNames: Record<ThemeMode, string> = {
-  light: 'Opentune Light',
-  graphite: 'Opentune Graphite',
-  oled: 'Opentune OLED',
+  light: 'Light',
+  graphite: 'Graphite',
+  oled: 'OLED',
 };
 const themeColors: Record<ThemeMode, string> = {
   light: '#F4F2F4',

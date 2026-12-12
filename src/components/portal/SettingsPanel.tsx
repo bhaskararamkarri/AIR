@@ -97,7 +97,7 @@ export function SettingsPanel({
           <div>
             <h3 className="text-base font-bold text-[var(--text-primary)]">Appearance</h3>
             <p className="text-xs text-[var(--text-muted)]">
-              Opentune Liquid Glass themes, accents, typography &amp; translucency
+              Liquid Glass themes, accents, typography &amp; translucency
             </p>
           </div>
           <span className="air-glass-pill px-2.5 py-1 text-xs font-bold text-[var(--accent-primary)]">
@@ -122,7 +122,7 @@ export function SettingsPanel({
                       : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  {themeNames[mode].replace('Opentune ', '')}
+                  {themeNames[mode]}
                 </button>
               );
             })}
@@ -265,7 +265,7 @@ export function SettingsPanel({
             type="button"
             onClick={() => {
               resetAppearance();
-              onNotice('Appearance restored to Opentune Light & Crimson');
+              onNotice('Appearance restored to Light & Crimson');
             }}
             className="interactive-control text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-primary)]"
           >
@@ -415,7 +415,7 @@ export function SettingsPanel({
           <div className="flex items-center gap-2">
             <Sparkles size={15} className="text-[var(--accent-primary)]" />
             <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              AIR Web · Opentune Liquid Glass
+              AIR Web · Liquid Glass
             </h3>
           </div>
           <p className="text-xs text-[var(--text-muted)]">

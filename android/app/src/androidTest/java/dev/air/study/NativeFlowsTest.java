@@ -244,7 +244,7 @@ public class NativeFlowsTest {
             final JSONArray adminUsersArr = new JSONArray().put(new JSONObject().put("id", "u-1").put("full_name", "Student One").put("role", "student").put("tier", "pro"));
             scene.onActivity(a -> {
                 a.home();
-                String[] names = {"Switch to Opentune Graphite", "Switch to Opentune OLED", "Switch to Opentune Light"};
+                String[] names = {"Switch to Graphite", "Switch to OLED", "Switch to Light"};
                 int[] expectedPaper = {0xFFF4F2F4, 0xFF1E1C1E, 0xFF000000};
                 int[] expectedAccent = {0xFFD33431, 0xFFE8514D, 0xFFE8514D};
                 int original = a.mode;

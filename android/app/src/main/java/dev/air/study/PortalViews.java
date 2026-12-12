@@ -152,7 +152,7 @@ abstract class PortalViews extends AirViews {
 
     private void addThemeButton(LinearLayout bar) {
         int[] icons = {R.drawable.ic_moon, R.drawable.ic_study, R.drawable.ic_sun};
-        String[] names = {"Opentune Graphite", "Opentune OLED", "Opentune Light"};
+        String[] names = {"Graphite", "OLED", "Light"};
         iconAction(bar, icons[mode], "Switch to " + names[mode], () -> {
             getSharedPreferences("appearance", MODE_PRIVATE).edit().putInt("mode", (mode + 1) % 3).apply();
             redrawScreen();
@@ -161,7 +161,7 @@ abstract class PortalViews extends AirViews {
 
     private void addUnifiedHeaderCapsule(LinearLayout parent) {
         int[] icons = {R.drawable.ic_moon, R.drawable.ic_study, R.drawable.ic_sun};
-        String[] names = {"Opentune Graphite", "Opentune OLED", "Opentune Light"};
+        String[] names = {"Graphite", "OLED", "Light"};
 
         LinearLayout capsule = rowLayout();
         capsule.setGravity(Gravity.CENTER_VERTICAL);

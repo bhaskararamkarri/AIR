@@ -917,7 +917,7 @@ public final class MainActivity extends PortalViews {
         ref[0] = GlassControls.showDialog(this, "Settings", "Appearance & exam preferences", box -> {
             box.addView(text("Appearance", 13, MUTED, true));
             space(box, 8);
-            String[] themeNames = {"Opentune Light", "Opentune Graphite", "Opentune OLED"};
+            String[] themeNames = {"Light", "Graphite", "OLED"};
             LinearLayout themeRow = rowLayout();
             for (int m = 0; m < 3; m++) {
                 final int targetMode = m;
