@@ -13,7 +13,7 @@ export function StaticMindmapCanvas({
   type,
   fileUrl: reference,
   title,
-  heightClass = 'h-[360px] sm:h-[480px]',
+  heightClass = 'h-[360px] sm:h-[460px]',
 }: StaticMindmapCanvasProps) {
   const fileUrl = useMediaUrl(reference, 'mindmaps', type);
   if (!fileUrl) {
