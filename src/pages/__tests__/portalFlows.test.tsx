@@ -233,6 +233,17 @@ describe('AIR Portal End-to-End Integration Flows', () => {
     expect(within(moduleNav).getByRole('button', { name: 'Q-Bank' })).toBeInTheDocument();
     expect(within(moduleNav).getByRole('button', { name: 'Access' })).toBeInTheDocument();
 
+    fireEvent.click(within(moduleNav).getByRole('button', { name: 'Users' }));
+    const userRow = (await screen.findByText('Kavuri Pavan Sai')).closest('button');
+    expect(userRow).not.toBeNull();
+    const rowAvatar = userRow?.firstElementChild as HTMLElement | null;
+    expect(rowAvatar).not.toBeNull();
+    expect(rowAvatar?.style.width).toBe('34px');
+    expect(rowAvatar?.style.height).toBe('34px');
+    expect(rowAvatar?.style.flexGrow).toBe('0');
+    expect(rowAvatar?.style.flexShrink).toBe('0');
+    expect(rowAvatar?.style.flexBasis).toBe('auto');
+
     fireEvent.click(within(moduleNav).getByRole('button', { name: 'Syllabus' }));
     fireEvent.click(await screen.findByRole('button', { name: /Units and Measurements/ }));
     await waitFor(() => {

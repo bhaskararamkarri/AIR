@@ -22,6 +22,7 @@ export function AvatarBadge({
       style={{
         width: size,
         height: size,
+        flex: '0 0 auto',
         fontSize: Math.max(11, Math.round(size * 0.38)),
         background: 'linear-gradient(135deg, #8E24AA, var(--accent-primary))',
       }}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Check, Edit3, Flag, ImagePlus, Search, Trash2 } from 'lucide-react';
+import { MarkdownMath } from '../shared/MarkdownMath';
 import {
   deleteQuestion,
   listQuestionReports,
@@ -358,14 +359,15 @@ export function QuestionBankManager({ chapters, onRefresh }: QuestionBankManager
                 <div className="surface-card divide-y divide-[var(--border-subtle)] rounded-xl overflow-hidden">
                   {questions.map((q) => (
                     <div key={q.id} className="flex items-start justify-between gap-3 p-3.5">
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <p className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                           {q.subject.toUpperCase()} ·{' '}
                           {q.pyq_year ? `NEET ${q.pyq_year}` : 'Practice'} · {q.difficulty}
                         </p>
-                        <p className="line-clamp-2 text-xs text-[var(--text-primary)]">
-                          {q.question_text}
-                        </p>
+                        <MarkdownMath
+                          content={q.question_text}
+                          className="line-clamp-2 !text-xs !leading-relaxed text-[var(--text-primary)] [&>p]:mb-0"
+                        />
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
